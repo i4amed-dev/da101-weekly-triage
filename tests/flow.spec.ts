@@ -23,14 +23,14 @@ test('opens the top case, changes group and copies an edited TA draft in an isol
   await expect(page.getByText('Wed, Oct 28, 2026 · 10:00 course time')).toBeVisible()
   await expect(page.getByRole('button', { name: /Follow-up 7/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /All students 31/ })).toBeVisible()
-  await expect(page.locator('ol button').first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('ol[aria-label=Students] button').first()).toHaveAttribute('aria-pressed', 'true')
   await expect(detail).toContainText('Nour El-Sayed')
   await expect(detail).toContainText('TA Petar Simić')
   await expect(detail.getByText('Missing', { exact: true })).toHaveCount(4)
   await expect(detail.getByRole('listitem').filter({hasText: 'Midterm exam'})).toContainText('Due Oct 21')
   await expect(field).toHaveValue(/^Hi Nour,/)
   await group.getByRole('button', { name: 'Group 2' }).click()
-  await expect(page.locator('ol button')).toHaveCount(2)
+  await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(2)
   await expect(detail).toContainText('Lea Horvat')
   await expect(detail).toContainText('TA Selin Aydın')
   await expect(detail).toContainText('44%')
@@ -57,7 +57,7 @@ test('opens the top case, changes group and copies an edited TA draft in an isol
   await expect(detail).toContainText('Lea Horvat')
   await group.getByRole('button', { name: 'Group 1' }).click()
   await expect(detail).toContainText('Nour El-Sayed')
-  await expect(page.locator('ol button')).toHaveCount(5)
+  await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(5)
 })
 
 test('clipboard rejection offers manual selection and never reports success', async ({ page }) => {
@@ -103,6 +103,8 @@ test('keyboard-only route includes criteria, queue selection, evidence and compo
   await press('Tab')
   await expect(page.getByRole('button', { name: 'Review & next' })).toBeFocused()
   await press('Tab')
+  await expect(page.getByRole('button', { name: 'Coursework details' })).toBeFocused()
+  await press('Tab')
   await expect(page.getByRole('tab', { name: 'Student' })).toBeFocused()
   await press('Tab')
   await expect(page.getByRole('textbox', {name:'Follow-up draft'})).toBeFocused()
@@ -115,7 +117,7 @@ test('keyboard-only route includes criteria, queue selection, evidence and compo
 test('pending work stays separate, even for a student with another flag', async ({ page }) => {
   const detail = page.getByRole('article')
   await page.getByRole('button', { name: /Needs grading 11/ }).click()
-  await expect(page.locator('ol button')).toHaveCount(11)
+  await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(11)
   await page.getByRole('button', { name: /Mateo García/ }).click()
   await expect(detail).toContainText('Grade Assignment 2')
   await expect(detail).toContainText('Submitted Oct 18 at 15:20')
@@ -134,7 +136,7 @@ test('pending work stays separate, even for a student with another flag', async 
 test('roster exposes exceptions, without medical or family notes', async ({ page }) => {
   await page.getByRole('button', { name: /All students 31/ }).click()
   const detail = page.getByRole('article')
-  await expect(page.locator('ol button')).toHaveCount(31)
+  await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(31)
   await expect(page.getByText('Nemanja Pavlović')).toHaveCount(0)
   await page.getByRole('button', { name: /Olena Kovalenko/ }).click()
   await expect(detail).toContainText('Extended to Oct 22 at 23:59 · on time')
@@ -154,10 +156,10 @@ test('roster exposes exceptions, without medical or family notes', async ({ page
   await expect.poll(() => record.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
 })
 
-for (const [width, height] of [[1280, 720], [1280, 741], [1366, 768], [1280, 850], [1440, 900], [1440, 1000]]) {
+for (const [width, height] of [[800, 805], [906, 828], [1280, 720], [1280, 741], [1366, 768], [1280, 850], [1440, 900], [1440, 1000]]) {
   test(`all seven cases and their default copy buttons fit at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    const rows = page.locator('ol button')
+    const rows = page.locator('ol[aria-label=Students] button')
     await expect(rows).toHaveCount(7)
     await page.evaluate(() => document.fonts.ready)
     expect(await page.getByRole('banner').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
@@ -176,7 +178,7 @@ for (const [width, height] of [[1280, 720], [1280, 741], [1366, 768], [1280, 850
   })
 }
 
-test('automated accessibility checks for every view and all seven dialogs', async ({ page }) => {
+test('automated accessibility checks for every view and all eight dialogs', async ({ page }) => {
   const { default: axe } = await import('axe-core')
   await page.addScriptTag({ content: axe.source })
   async function inspect(label: string) {
@@ -193,7 +195,7 @@ test('automated accessibility checks for every view and all seven dialogs', asyn
     expect.soft(violations, label).toEqual([])
   }
   await inspect('Follow-up')
-  for (const name of ['AI assist', 'Reset demo', 'Edited drafts', 'course schedule']) {
+  for (const name of ['AI assist', 'Reset demo', 'Edited Drafts', 'course schedule', 'Coursework details']) {
     await page.getByRole('button', {name:new RegExp(name)}).click()
     await inspect(name)
     await page.keyboard.press('Escape')
@@ -219,14 +221,14 @@ test('review advances through the filtered queue, allows Undo and never removes 
   await next.click()
   await expect(row).toContainText('Milica Radovanović')
   await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
-  await expect(page.locator('ol button').first()).toContainText('High')
+  await expect(page.locator('ol[aria-label=Students] button').first()).toContainText('High')
   await page.getByRole('button', {name:'Undo'}).click()
   await expect(row).toContainText('Lea Horvat')
   await expect(page.getByText('0 of 2 reviewed')).toBeVisible()
   await page.getByRole('combobox', {name:'Filter by priority or review status'}).click()
   await page.getByRole('option', {name:'Unreviewed'}).click()
   await next.click()
-  await expect(page.locator('ol button')).toHaveCount(1)
+  await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(1)
   await page.getByRole('button', {name:'Mark reviewed'}).click()
   await expect(page.getByText('All caught up')).toBeVisible()
   await expect(page.getByRole('button', {name:'Clear filters'})).toBeFocused()
@@ -322,7 +324,7 @@ test('selection and tab motion respect reduced motion and keyboard navigation', 
 
 test('refresh restores reviewed cases, separate student and TA drafts, and filtered group briefs', async ({ page }) => {
   const draft = page.getByLabel('Follow-up draft')
-  const edits = page.getByRole('button', {name:/Edited drafts/})
+  const edits = page.getByRole('button', {name:/Edited Drafts/i})
   await page.getByRole('button',{name:'Group 2 Thu 10:00',exact:true}).click()
   await draft.fill('Student draft for Lea')
   await page.getByRole('tab',{name:'TA',exact:true}).click()
@@ -376,7 +378,7 @@ test('reset can be canceled, clears only this demo, and updates other open tabs'
     await expect(tab.getByRole('article')).toContainText('Nour El-Sayed')
     await expect(tab.getByText('0 of 7 reviewed')).toBeVisible()
     await expect(tab.getByLabel('Follow-up draft')).toHaveValue(/^Hi Nour,/)
-    await expect(tab.getByRole('button',{name:/Edited drafts/})).toContainText('0')
+    await expect(tab.getByRole('button',{name:/Edited Drafts/i})).toContainText('0')
   }
   await page.reload()
   await expect(draft).toHaveValue(/^Hi Nour,/)
@@ -425,7 +427,7 @@ for (const failure of ['blocked', 'full']) {
     await expect(page.getByText(/Storage unavailable/)).toBeVisible()
     await page.getByRole('button',{name:'Review & next'}).click()
     await expect(page.getByText('1 of 7 reviewed')).toBeVisible()
-    await page.locator('ol button').first().click()
+    await page.locator('ol[aria-label=Students] button').first().click()
     await expect(page.getByLabel('Follow-up draft')).toHaveValue('Temporary draft')
     await page.getByRole('button',{name:'Reset demo'}).click()
     await page.getByRole('dialog').getByRole('button',{name:'Reset demo'}).click()
@@ -511,8 +513,8 @@ test('course schedule shows the two labs and upcoming deadlines, and links to th
   await expect(timetable).toContainText('Oct 21 at 12:00')
   await timetable.getByRole('button',{name:'Back to week 8'}).click()
   await timetable.getByRole('button',{name:/Open follow-ups for Group 2/}).click()
-  await expect(page.locator('ol button')).toHaveCount(2)
-  await expect(page.locator('ol button').first()).toBeFocused()
+  await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(2)
+  await expect(page.locator('ol[aria-label=Students] button').first()).toBeFocused()
   await expect(page.getByRole('article')).toContainText('Lea Horvat')
   await expect(page.getByRole('article')).toContainText('TA Selin Aydın')
   await expect(page.getByRole('article')).toContainText('Oct 14 – Oct 28')
@@ -546,7 +548,7 @@ test('faculty directory separates identical names and supports ID lookup without
   await page.getByRole('button',{name:/All students 31/}).click()
   const search = page.getByLabel('Search students')
   await search.fill('Ana Jovanovic')
-  const matches = page.locator('ol button')
+  const matches = page.locator('ol[aria-label=Students] button')
   await expect(matches).toHaveCount(2)
   await expect(matches.filter({hasText:'S001'})).toContainText('Group 1')
   await expect(matches.filter({hasText:'S017'})).toContainText('Group 2')
@@ -641,4 +643,48 @@ test('undo reset is scoped to the active TA brief', async ({page}) => {
   await dialog.getByRole('combobox',{name:'Brief priority'}).click()
   await page.getByRole('option',{name:'High only'}).click()
   await expect(dialog.getByRole('button',{name:'Undo reset'})).toHaveCount(0)
+})
+
+for (const [width, height] of [[906,828], [1280,720]]) {
+  test(`review and copy controls remain anchored at ${width}×${height}`, async ({page}) => {
+    await page.setViewportSize({width, height})
+    await page.evaluate(() => document.fonts.ready)
+    const positions = () => page.evaluate(() => {
+      const controls = ['.review-button', '.recent .section-head button', '.to-line [role=tablist]', '.assist', '.copy']
+      return controls.map(selector => {
+        const rect = document.querySelector(selector)!.getBoundingClientRect()
+        return [rect.x, rect.y, rect.width, rect.height].map(Math.round)
+      })
+    })
+    const initial = await positions()
+    for (const row of await page.locator('ol[aria-label=Students] button').all()) {
+      await row.click()
+      expect(await positions()).toEqual(initial)
+      await page.getByRole('tab',{name:'TA',exact:true}).click()
+      expect(await positions()).toEqual(initial)
+    }
+    const draft = page.getByLabel('Follow-up draft')
+    await draft.fill('Consider a private check-in.\n'.repeat(30))
+    expect(await positions()).toEqual(initial)
+    await page.getByRole('button',{name:'Reset draft'}).click()
+    expect(await positions()).toEqual(initial)
+    await page.getByRole('button',{name:'Review & next'}).click()
+    expect(await positions()).toEqual(initial)
+    await expect(page.getByRole('button',{name:'Copy draft'})).toBeInViewport({ratio:1})
+    await expect(page.getByRole('button',{name:'Create TA brief'})).toBeInViewport({ratio:1})
+  })
+}
+
+test('coursework details disclose full titles and restore the active draft', async ({page}) => {
+  const details = page.getByRole('button',{name:'Coursework details'})
+  const field = page.getByLabel('Follow-up draft')
+  await field.fill('Personal note to Nour')
+  await details.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Visualize a dataset')
+  await expect(dialog).toContainText('Last active Oct 9 at 21:37')
+  await expect(dialog).toContainText('Tuesdays 14:00')
+  await page.keyboard.press('Escape')
+  await expect(details).toBeFocused()
+  await expect(field).toHaveValue('Personal note to Nour')
 })

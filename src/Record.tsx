@@ -1,10 +1,11 @@
-import { ArrowRight, Check, CircleHelp, CircleMinus, Clock3, GraduationCap, Undo2, UserRound, Flag, CircleDot } from 'lucide-react'
+import { ArrowRight, Check, CalendarClock, ChevronRight, CircleHelp, CircleMinus, Clock3, Undo2, Flag, CircleDot } from 'lucide-react'
 import { Initials } from './Initials.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Composer } from './Composer.tsx'
-import { reason, shortTitle, suggestion } from './followUp.ts'
+import { firstName, reason, shortTitle, suggestion } from './followUp.ts'
 import { midtermThreshold, type Case, type Evidence } from './triage.ts'
 import { asOf, date, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
 
@@ -20,30 +21,35 @@ export function Priority({ person, explain }: { person: Case, explain?: () => vo
   </Badge>
 }
 
+function NextStep({person, ta}: {person: Case, ta:boolean}) {
+  const gap = person.missing[0]
+  if (ta) return <>Ask {firstName(person.group.ta)} to check in privately {person.group.lab.startsWith('Thursdays') ? 'after Thursday’s lab' : 'this week'}.</>
+  if (person.missing.includes(person.midterm)) return <>Check for a scheduled make-up exam.</>
+  if (person.lowMidterm != null) return <>Offer a midterm review during office hours.</>
+  return <>Confirm the {shortTitle(gap.item.title)} record before the next quiz.</>
+}
+
 type Recipient = { recipient: string, setRecipient: (value: string) => void }
 function FollowUp({ person, recipient, setRecipient, ...drafts }: { person: Case } & Edits & Recipient) {
+  const toTA = recipient === 'ta'
   return <Tabs value={recipient} onValueChange={setRecipient} className="follow">
-    <div className="section-head">
-      <h3>Suggested follow-up</h3>
-      <TabsList aria-label="Draft recipient" data-recipient={recipient}>
-        <TabsTrigger value="student"><UserRound/>Student</TabsTrigger>
-        <TabsTrigger value="ta"><GraduationCap/>TA</TabsTrigger>
-      </TabsList>
+    <p className="advice"><CalendarClock aria-hidden/><NextStep person={person} ta={toTA}/></p>
+    <div className="letter">
+      <div className="to-line">
+        <h3>To <strong>{toTA ? person.group.ta : person.student.name}</strong></h3>
+        <TabsList aria-label="Draft recipient" data-recipient={recipient}>
+          <TabsTrigger value="student">Student</TabsTrigger>
+          <TabsTrigger value="ta">TA</TabsTrigger>
+        </TabsList>
+      </div>
+      {['student', 'ta'].map(type => {
+        const ta = type === 'ta'
+        return <TabsContent key={type} value={type} tabIndex={-1}>
+          <Composer coach={{ person, ta }} id={person.student.id + '-' + type}
+            original={suggestion(person, ta).draft} {...drafts}/>
+        </TabsContent>
+      })}
     </div>
-    {['student', 'ta'].map(type => {
-      const ta = type === 'ta'
-      const suggested = suggestion(person, ta)
-      const id = person.student.id + '-' + type
-      return <TabsContent key={type} value={type} tabIndex={-1}>
-        <p className="advice">{suggested.action}</p>
-        <div className="letter">
-          <div className="to-line">To <strong>{ta ? person.group.ta : person.student.name}</strong>
-            {ta && <span>Teaching assistant</span>}
-          </div>
-          <Composer coach={{ person, ta }} id={id} original={suggested.draft} {...drafts}/>
-        </div>
-      </TabsContent>
-    })}
   </Tabs>
 }
 
@@ -82,20 +88,59 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
   </li>
 }
 
+function Recent({ person }:{person:Case}) {
+  const missing = person.recent.filter(e => e.state === 'missing').length
+  return <section className="recent">
+    <div className="section-head">
+      <h3>Coursework <span className="sr-only">{date(start)} – {date(asOf)}</span></h3>
+      {missing > 0 && <span className="key"><CircleMinus aria-hidden/>{missing} missing</span>}
+      <Dialog>
+        <DialogTrigger asChild><Button variant="ghost" size="sm" aria-label="Coursework details">Details<ChevronRight/></Button></DialogTrigger>
+        <DialogContent className="coursework-dialog sm:max-w-[640px]">
+          <DialogHeader>
+            <DialogTitle>{person.student.name}</DialogTitle>
+            <DialogDescription>{person.student.id} · {person.group.name} · {person.group.lab} · TA {person.group.ta}</DialogDescription>
+          </DialogHeader>
+          <section className="evidence">
+            <h3>Coursework from {date(start)} to {date(asOf)}</h3>
+            <ul>{person.recent.map(e => <WorkRow key={e.item.id} evidence={e}/>)}</ul>
+            <div className="context"><Clock3/>Last active {stamp(person.student.last_active_at)}. {missing > 0 && 'No reason is recorded for the missing work.'}</div>
+          </section>
+          <p>{suggestion(person,false).action}</p>
+        </DialogContent>
+      </Dialog>
+    </div>
+    <ol className="marksheet" aria-label="Items by due date">
+      {[...person.recent].reverse().map(e => {
+        const low = e.item.id === 'M1' && person.lowMidterm != null
+        return <li key={e.item.id}>
+          <span className={'state ' + (low ? 'low' : e.state)}>
+            {e.state === 'missing' ? <><CircleMinus aria-hidden/><span className="sr-only">Missing</span></>
+              : e.state === 'pending' ? <><span className="sr-only">{shortTitle(e.item.title)} awaits grading</span>Pending</>
+              : <>{low && 'Low · '}{workStatus(e)}</>}
+          </span>
+          <strong>{shortTitle(e.item.title)}</strong>
+          <time dateTime={e.due} title={stamp(e.due)}><span className="sr-only">Due </span>{date(e.due)}</time>
+        </li>
+      })}
+    </ol>
+  </section>
+}
+
 export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipient, setRecipient, explain, hasNext }: Review & Edits & Recipient & {
   entry: Entry, mode: Mode, explain: () => void, hasNext: boolean
 }) {
   const { person: c, evidence } = entry
   const pending = c.pending.map(e => shortTitle(e.item.title)).join(', ')
   const done = reviewed.has(c.student.id)
-  return <article className="detail" aria-labelledby="student-name">
+  return <article className="detail" data-follow={mode === 'Follow-up'} aria-labelledby="student-name">
     <header className="profile">
       <Initials name={c.student.name}/>
       <div>
         <div className="profile-name">
           <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c} explain={explain}/>}
         </div>
-        <div className="meta"><b>{c.student.id}</b><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span></div>
+        <div className="meta"><b>{c.student.id}</b><span>{c.group.name}</span><span>TA {c.group.ta}</span>{mode !== 'Follow-up' && <span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span>}</div>
       </div>
       {mode === 'Follow-up' && <Button variant="outline" className="review-button" data-done={done}
         onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : hasNext ? <>Review &amp; next <ArrowRight/></> : <><Check/>Mark reviewed</>}</Button>}
@@ -108,7 +153,7 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
           ? 'This came in early. Prioritize work that’s already due.' : 'Return feedback this week before the next assignment.'}</p>
         <p>{c.priority ? 'There’s a separate follow-up for ' + reason(c).toLowerCase() + '.' : 'No outreach needed for this submission.'}</p>
       </section>}
-      <section className="evidence">
+      {mode === 'Follow-up' ? <Recent person={c}/> : <section className="evidence">
         <div className="section-head">
           <h3>{evidence ? 'Submission' : 'Recent coursework'}</h3>
           {!evidence && <span>{date(start)} – {date(asOf)}</span>}
@@ -119,7 +164,7 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
           <span>Last active {stamp(c.student.last_active_at)}. {pending ? pending + ' awaits grading.'
             : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
         </div>}
-      </section>
+      </section>}
       {c.priority && !evidence && <FollowUp person={c} edits={edits} save={save} recipient={recipient} setRecipient={setRecipient}/>}
       {mode === 'All students' && <section className="record">
         <h3>Other coursework</h3>

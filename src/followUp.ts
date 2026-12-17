@@ -24,23 +24,23 @@ export function suggestion(c: Case, ta: boolean) {
   if (ta) {
     return {
       action: `Ask ${firstName(c.group.ta)} to check in privately ${meeting} and suggest one next step.`,
-      draft: `Hi ${firstName(c.group.ta)}, could you check in privately with ${c.student.name} ${meeting} about ${topic}? Please offer help with the next assignment and let me know if I can follow up. Thanks, Mila`,
+      draft: `Hi ${firstName(c.group.ta)}, could you check in privately with ${c.student.name} ${meeting} about ${topic}? Please offer help with Assignment 3.\n\nMila`,
     }
   }
   if (examGap) {
     return {
       action: 'Check for a make-up arrangement today. Offer to meet before Assignment 3 is due.',
-      draft: `Hi ${name}, I can’t see a DA101 midterm submission. Does that match your record? Could we meet this week to plan for Assignment 3?\n\nMila`,
+      draft: `Hi ${name}, I don’t see a DA101 midterm submission. Do you have a make-up scheduled?\n\nMila`,
     }
   }
   if (examLow) {
     return {
       action: `Offer office hours to review the midterm${item ? ' and check the ' + item + ' record' : ''}.`,
-      draft: `Hi ${name}, would you like to review the DA101 midterm in office hours this week?${item ? ' We can also check the record for ' + item + '.' : ''}\n\nMila`,
+      draft: `Hi ${name}, can we review the midterm in office hours this week?${item ? ' We can also check ' + item + '.' : ''}\n\nMila`,
     }
   }
   return {
     action: `Check the ${item} record and offer a quick review of the topic before the next quiz.`,
-    draft: `Hi ${name}, I can’t see ${item} on my side in DA101. Does that match your record? Would it help to review the topic together this week?\n\nMila`,
+    draft: `Hi ${name}, does ${item} show as submitted for you? I’m happy to go over it this week.\n\nMila`,
   }
 }

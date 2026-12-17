@@ -35,7 +35,7 @@ export function CourseHeader({show, status}: {show:Open, status:DemoStore['statu
         <Button variant="ghost" onClick={() => show('actions')} aria-keyshortcuts="Meta+k Control+k">
           Quick actions<Kbd>{mac ? '⌘ K' : 'Ctrl K'}</Kbd>
         </Button>
-        <Button variant="ghost" onClick={() => show('reset')}><RotateCcw/>Reset demo</Button>
+        <Button variant="ghost" className="reset-shortcut" onClick={() => show('reset')} aria-label="Reset demo" title="Reset demo"><RotateCcw/><span>Reset demo</span></Button>
         <Button size="icon-sm" variant="ghost" aria-label="How priority works"
           title="How priority works" onClick={() => show('rules')}>
           <CircleHelp/>
@@ -72,7 +72,7 @@ export function ReviewHeader({group, mode, counts, navigate, show, editCount}: {
           {modes.map((m,i) => <Button key={m} variant="ghost" aria-pressed={m === mode}
             onClick={() => navigate(m,group)}>{m} <span className="count">{counts[i]}</span></Button>)}
           <Button variant="ghost" onClick={() => show('edits')}>
-            <PencilLine/>Edited drafts{editCount > 0 && <span className="count">{editCount}</span>}
+            <PencilLine/><span><span className="sr-only">Edited </span>Drafts</span>{editCount > 0 && <span className="count">{editCount}</span>}
             {editCount === 0 && <span className="sr-only">0</span>}
           </Button>
         </nav>
@@ -88,7 +88,7 @@ export function ReviewHeader({group, mode, counts, navigate, show, editCount}: {
             <TooltipContent>{g.lab} · {g.ta}</TooltipContent>
           </Tooltip>)}
         </div>
-        <Button className="create" variant="outline" onClick={() => show('brief')}><Files/>Create TA brief</Button>
+        <Button className="create" variant="outline" onClick={() => show('brief')}><Files/><span><span className="sr-only">Create </span>TA brief</span></Button>
       </div>
     </div>
   </div>

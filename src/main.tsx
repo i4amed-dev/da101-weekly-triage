@@ -18,19 +18,23 @@ import './style.css'
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-function Queue({ entries, current, choose, reviewed, list, showID }: {
-  entries: Entry[], current?: Entry, showID: boolean, choose: (key: string) => void,
+function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
+  entries: Entry[], current?: Entry, showID: boolean, grouped: boolean, choose: (key: string) => void,
   reviewed: Set<string>, list: RefObject<HTMLOListElement | null>
 }) {
   const index = current ? entries.indexOf(current) : -1
   useEffect(() => {
     list.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
   }, [index, list, current?.person, current?.evidence])
-  return <ol ref={list} aria-label="Students" aria-describedby="queue-help">
+  return <ol className={grouped ? "grouped" : undefined} ref={list} aria-label="Students" aria-describedby="queue-help">
     {entries.map((entry, i) => {
       const { person, evidence } = entry
       const done = !evidence && reviewed.has(person.student.id)
+      const heading = grouped && person.priority !== entries[i-1]?.person.priority
       return <li key={keyOf(entry)}>
+        {heading && <div className={'tier ' + person.priority} aria-hidden>
+          {person.priority === 'High' ? 'High priority' : 'Review'}
+        </div>}
         <button className="student" aria-pressed={current === entry} tabIndex={current === entry ? 0 : -1}
           onClick={() => choose(keyOf(entry))}
           onKeyDown={event => {
@@ -46,13 +50,13 @@ function Queue({ entries, current, choose, reviewed, list, showID }: {
             <Initials name={person.student.name}/>{done && <i><Check/></i>}
           </span>
           <span className="student-copy">
-            <span className="identity"><strong>{person.student.name}</strong><span>{person.group.name}</span></span>
+            <span className="identity"><strong>{person.student.name}</strong><span>{grouped ? <abbr title={person.group.name} aria-label={person.group.name}>{person.group.id}</abbr> : person.group.name}</span></span>
             <span className="reason">{evidence
               ? shortTitle(evidence.item.title) + ' · Submitted ' + date(evidence.row!.submitted_at!)
               : reason(person)}{showID && <> · {person.student.id}</>}</span>
           </span>
           {done && <span className="sr-only">Reviewed</span>}
-          {evidence ? <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span> : <Priority person={person}/>}
+          {evidence ? <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span> : grouped ? <span className="sr-only">{person.priority}</span> : <Priority person={person}/>}
         </button>
       </li>
     })}
@@ -179,7 +183,7 @@ function Workspace({demo}: { demo: DemoStore }) {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        if (document.querySelector('.assistant-dialog')) return
+        if (document.querySelector('.assistant-dialog,.coursework-dialog')) return
         show(activeDialog.current === 'actions' ? null : activeDialog.current || 'actions')
       }
     }
@@ -202,7 +206,7 @@ function Workspace({demo}: { demo: DemoStore }) {
             <div className="queue-top">
               <div className="search">
                 <Search aria-hidden/>
-                <Input ref={search} aria-keyshortcuts="/" value={query} aria-label="Search students" placeholder="Search students by name or ID"
+                <Input ref={search} aria-keyshortcuts="/" value={query} aria-label="Search students" placeholder="Name or student ID"
                   onChange={e => { setQuery(e.target.value); setLast(undefined) }}
                   onKeyDown={e => {
                     if (e.key === 'Escape') setQuery('')
@@ -218,7 +222,7 @@ function Workspace({demo}: { demo: DemoStore }) {
                 <SelectContent position="popper" align="end">{filters.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
               </Select>}
             </div>
-            <Queue showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
+            <Queue grouped={mode === 'Follow-up'} showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
             <footer id="queue-help">
               {resetNotice && !last && demo.status !== 'reset-failed' ? <div className="undo" role="status">Demo reset</div> : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
                 <Check/> <span>{firstName(last.student.name)} reviewed</span>

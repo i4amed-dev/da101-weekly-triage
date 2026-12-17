@@ -149,7 +149,7 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 .view-bar nav button { color:var(--gray); padding:0; border-radius:0; height:100%; background:transparent; font-size:14px; font-weight:560; gap:8px; position:relative }
 .view-bar nav button:hover { color:var(--ink) }
 .view-bar nav button[aria-pressed=true] { color:var(--primary); font-weight:560 }
-.selection-bar { position:absolute; left:0; bottom:-1px; height:2.5px; border-radius:2px 2px 0 0; background:var(--primary); transition:transform 260ms var(--ease-travel),width 200ms var(--ease-travel); pointer-events:none }
+.selection-bar { position:absolute; left:0; bottom:-1px; height:2.5px; border-radius:2px 2px 0 0; background:var(--primary); transition:transform 180ms var(--ease-travel),width 160ms var(--ease-travel); pointer-events:none }
 .groups .selection-bar { inset-block:3px; height:auto; border-radius:7px; background:white; box-shadow:0 1px 3px #1e332827,0 0 0 1px #263b310a }
 .count { font-size:12px; line-height:20px; min-width:21px; padding-inline:6px; color:#54605c; font-weight:560; border-radius:6px; background:#eef1ef; font-variant-numeric:tabular-nums }
 [aria-pressed=true] .count { color:#115b47; background:#e0f1e9 }
@@ -266,20 +266,20 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 .follow,.record,.grading-note { margin-top:calc(var(--space) + 2px) }
 .follow { gap:7px }
 .follow [data-slot=tabs-list] { position:relative; height:33px }
-.follow [data-slot=tabs-trigger] { font-size:13px; gap:6px; background:transparent; box-shadow:none; color:#5e6470; height:27px; min-width:68px }
-.follow [data-slot=tabs-trigger]:first-child { width:94px }
+.follow [data-slot=tabs-trigger] { font-size:13px; gap:6px; background:transparent; box-shadow:none; color:#5e6470; height:27px; min-width:48px }
+.follow [data-slot=tabs-trigger]:first-child { width:77px }
 .follow [data-slot=tabs-trigger][data-state=active] { color:var(--ink) }
 .follow [data-slot=tabs-list]::before {
-  content:""; position:absolute; left:3px; top:3px; width:94px; bottom:3px; background:white;
+  content:""; position:absolute; left:3px; top:3px; width:77px; bottom:3px; background:white;
   border-radius:6px; box-shadow:0 1px 4px #20264e1a,0 0 0 1px #13211306; transform-origin:left;
   transition:transform 220ms var(--ease-travel);
 }
-.follow [data-recipient=ta]::before { transform:translateX(100%) scaleX(.724) }
+.follow [data-recipient=ta]::before { transform:translateX(100%) scaleX(.6234) }
 .follow .advice,.record p,.grading-note p,.rules section p { color:#45534f; font-size:14px; line-height:1.5 }
 .letter,.brief .composer { border:1px solid #d8e1dc; border-radius:11px; margin-top:13px; overflow:hidden; box-shadow:0 1px 3px #18213606 }
 .to-line { gap:12px; margin:0 17px; padding:10px 0; color:var(--gray); font-size:13px; border-bottom:1px solid #eaf0ec }
 .to-line strong { font-weight:560; letter-spacing:-.01em; color:var(--ink) }
-.to-line span { margin-left:auto; font-size:12px }
+
 .composer textarea {
   min-height:clamp(100px,11.5dvh,160px); max-height:310px; padding:12px 17px; border:0; border-radius:0; line-height:1.56;
   font-size:14.5px; letter-spacing:-.008em; field-sizing:content; resize:vertical; box-shadow:none;
@@ -426,7 +426,7 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
   .wrap { width:95vw }
   .workspace { gap:20px; grid-template-columns:380px minmax(0,1fr) }
   .teacher > span:not(.initials),.save-state[data-local=true] { display:none }
-  .brand .college { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .masthead:has(.save-state[data-local=false]) .brand .college { display:none }
   .identity strong { font-size:14.5px }
   .reason { font-size:12.5px }
   .student { gap:9px }
@@ -440,7 +440,7 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
   .stage { --pad:19px }
 }
 @media (max-width:1060px) {
-  .desk { min-width:985px }
+  .desk { min-width:755px }
   .wrap { width:calc(100% - 40px) }
   .workspace { grid-template-columns:356px minmax(0,1fr); gap:15px }
   .queue .filter { gap:3px; padding-inline:7px }
@@ -455,8 +455,145 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
   .track i { width:11px }
 }
 
+/* Keep the gradebook, recipient switch and copy action anchored across cases. */
+.grouped { --section:clamp(25px,3.7dvh,39px) }
+.tier { height:var(--section); font-weight:590; font-size:13px; display:flex; gap:9px; align-items:center; padding-left:4px }
+.tier::before { content:""; border-radius:50%; background:currentColor; width:7px; height:7px }
+.tier::after { content:""; height:1px; flex:1; background:var(--line) }
+.grouped .student { min-height:clamp(51px,calc((100cqh - 2 * var(--section)) / 7),92px); padding-block:5px; border-radius:9px }
+.grouped .student::before,.grouped .student::after { display:none }
+.grouped .student[aria-pressed=true] { box-shadow:none }
+.grouped .identity { justify-content:space-between }
+.grouped .identity span { font-size:12px; font-variant-numeric:tabular-nums }
+abbr[title] { text-decoration:none; cursor:help }
+.grouped .reason { margin-top:3px }
+.detail[data-follow=true] .profile { flex:none }
+.detail[data-follow=true] .detail-body { flex:1; display:flex; flex-direction:column; padding-block:clamp(14px,2.25dvh,26px) }
+.detail[data-follow=true] .review-button { min-width:148px }
+.recent { flex:none }
+.recent .section-head button { gap:3px; color:var(--primary); margin-right:-6px; height:29px }
+.recent .key { display:flex; gap:5px; align-items:center; margin-left:auto; color:#ab3034; font-size:12.5px }
+.key svg { width:15px; height:15px }
+.marksheet { display:grid; grid-template-columns:repeat(4,1fr); margin-block:clamp(16px,2.6dvh,29px) 4px; list-style:none }
+.marksheet li { display:flex; flex-direction:column; position:relative; align-items:center; gap:3px; line-height:1.4 }
+.marksheet li:not(:last-child)::before { content:""; position:absolute; left:50%; width:100%; top:15px; height:1px; background:#d2dcd7 }
+.marksheet strong { font-weight:545; font-size:14.5px; white-space:nowrap }
+.marksheet time { font-size:13px; color:var(--gray) }
+.marksheet .state { height:30px; margin-bottom:6px; padding-inline:9px; position:relative; background:white; font-size:15px; font-weight:575; letter-spacing:-.015em }
+.marksheet .state svg { width:22px; height:22px; stroke-width:1.75; color:#b64141; fill:#fff1f0 }
+.detail[data-follow=true] .follow {
+  flex:1; display:flex; flex-direction:column; gap:0; margin-top:clamp(15px,2.18dvh,28px);
+  border-top:1px solid var(--line); padding-top:clamp(15px,2.18dvh,28px)
+}
+.follow .advice svg { width:18px; height:18px; color:var(--primary) }
+.follow .advice { display:flex; align-items:center; gap:9px; font-weight:505; color:var(--ink); font-size:15.5px; letter-spacing:-.016em }
+.follow .letter { margin-top:clamp(12px,1.85dvh,21px) }
+.to-line { justify-content:space-between; padding-block:10px }
+.to-line h3 { font-size:14px; font-weight:410; gap:9px; letter-spacing:0 }
+.to-line strong { letter-spacing:-.012em }
+.follow [data-slot=tabs-trigger]:first-child { width:77px }
+.follow [data-slot=tabs-trigger] { min-width:48px }
+.follow [data-slot=tabs-list]::before { width:77px }
+.follow [data-recipient=ta]::before { transform:translateX(100%) scaleX(.6234) }
+.detail[data-follow=true] .letter,.detail[data-follow=true] [role=tabpanel],.detail[data-follow=true] .composer {
+  flex:1; display:flex; flex-direction:column; min-height:0
+}
+.detail[data-follow=true] [role=tabpanel][hidden] { display:none }
+.detail[data-follow=true] .letter { min-height:185px; max-height:375px }
+.detail[data-follow=true] textarea { flex:1 1 0; min-height:0; max-height:none; field-sizing:fixed; resize:none; font-size:15px; line-height:1.5; padding-block:13px }
+.detail[data-follow=true] .draft-tools { flex:none; flex-wrap:nowrap; padding-block:6px 12px; min-height:57px }
+.draft-tools [role=status] { gap:4px }
+.copy { min-width:123px }
+@media (max-height:780px) {
+  .detail[data-follow=true] .detail-body { padding-block:12px }
+  .detail[data-follow=true] .follow { margin-top:13px; padding-top:13px }
+  .marksheet { margin-block:12px }
+  .marksheet .state { margin-bottom:3px; font-size:14px }
+  .detail[data-follow=true] .letter { min-height:173px; margin-top:10px }
+  .detail[data-follow=true] .to-line { padding-block:6px }
+  .detail[data-follow=true] .draft-tools { min-height:48px; padding-block:4px 8px }
+  .detail[data-follow=true] textarea { padding-block:9px; font-size:14px; line-height:1.43 }
+}
+@media (max-width:1060px) {
+  .masthead .wrap { gap:14px }
+  .masthead .brand { font-size:21px }
+  .masthead .course { font-size:13px }
+  .masthead .teacher { padding-left:12px; margin-left:4px }
+  .masthead .reset-shortcut span { display:none }
+  .workspace { grid-template-columns:clamp(276px,35%,356px) minmax(0,1fr); gap:18px }
+  .title-bar::before { max-width:62%; background-size:cover; background-position:center; mask-image:linear-gradient(to right, transparent 3%, black 53%); right:0 }
+  .grouped .identity span { font-size:11.5px }
+  .queue .student { gap:9px; padding-inline:10px }
+  .queue .filter { min-width:106px }
+  .queue-top { gap:7px }
+  .queue .search input { padding-left:31px; padding-right:21px }
+  .queue .search > svg { left:9px }
+  .queue .reason { font-size:12.5px }
+  .groups button { padding-inline:9px }
+  .view-bar nav { gap:16px }
+  .view-bar .create { gap:5px; padding-inline:9px }
+  .profile { padding-block:15px }
+  .profile-name h2 { font-size:25px }
+  .profile-name { gap:7px }
+  .profile-name .priority { font-size:12px; padding:3px 6px }
+  .detail[data-follow=true] .review-button { min-width:130px; padding-inline:9px; font-size:13px; gap:6px }
+  .marksheet strong,.marksheet .state { font-size:14px }
+  .meta { margin-top:4px }
+  .detail[data-follow=true] .draft-tools { gap:4px; padding-inline:12px }
+  .detail[data-follow=true] .draft-tools [data-slot=button] { font-size:13px; gap:5px; padding-inline:8px }
+  .detail[data-follow=true] .draft-tools [role=status] { font-size:12px }
+  .draft-tools:has(.lucide-undo-2) .sent-note { display:none }
+  .copy { min-width:110px }
+  .track i { width:8px }
+  .hint { font-size:0 }
+  .match-count { font-size:12px; margin:0 }
+  .detail[data-follow=true] textarea { font-size:14.5px }
+  .follow .advice { font-size:14.5px }
+}
+@media (max-width:985px) {
+  .wrap { width:calc(100% - 34px) }
+  .workspace { gap:16px }
+  .view-bar .wrap { gap:10px }
+  .groups button { height:28px; padding-inline:7px; font-size:12.5px }
+  .view-bar .create { height:34px; font-size:13px }
+  .view-bar nav { gap:14px }
+  .view-bar nav button { gap:5px; font-size:13px }
+  .stage { --pad:18px }
+  .profile-name .priority { margin-top:-2px }
+  .detail[data-follow=true] .profile .initials { display:none }
+  .coursework-dialog .work,.work { grid-template-columns:minmax(0,1fr) 78px 90px; gap:5px; font-size:13px }
+  .student .due { font-size:12px }
+  .student .priority:not(button) { font-size:11px; gap:3px }
+  .marksheet .state { font-size:13.5px }
+  .marksheet time { font-size:12.5px }
+  .queue .initials { width:31px; height:31px }
+  .queue .student-image .initials [data-slot=avatar-fallback] { font-size:11.5px }
+  .teacher { padding-left:9px }
+  .utilities kbd { display:none }
+  .save-state[data-local=false] { font-size:11px }
+}
+@media (max-width:860px) {
+  .masthead .brand .college,.masthead:has(.save-state[data-local=false]) .course span:not(.sr-only) { display:none }
+  .view-bar nav { gap:12px }
+  .view-bar .wrap { gap:8px }
+  .view-bar nav .lucide-pencil-line,.create svg { display:none }
+  .profile-name h2 { font-size:23px }
+  .queue .search input { font-size:12px }
+  .queue .filter { min-width:101px; font-size:12px; padding-inline:5px }
+  .queue .reason { font-size:12px }
+  .marksheet strong { font-size:13px }
+  .marksheet .state { font-size:13px }
+  .stage { --pad:15px }
+  .detail[data-follow=true] .draft-tools .sent-note { display:none }
+  .detail[data-follow=true] .draft-tools [role=status] { line-height:1.2; text-wrap:balance }
+  .detail[data-follow=true] .draft-tools [role=status] svg { display:none }
+  .queue .student { padding-inline:6px; gap:7px }
+  .queue .student-image { align-self:center }
+}
+
+
 @keyframes record-in {
-  from { opacity:.42; transform:translateY(4px) }
+  from { opacity:.82 }
 }
 @keyframes mark-in {
   from { opacity:0; transform:scale(.6) }
@@ -467,7 +604,7 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 }
 [data-slot=tooltip-content] { animation-duration:125ms }
 [data-slot=select-content] { transform-origin:var(--radix-select-content-transform-origin) }
-.detail-body,.queue ol,.follow [data-slot=tabs-content],.undo { animation:record-in 180ms var(--ease-snap) }
+.detail-body,.follow [data-slot=tabs-content],.undo { animation:record-in 180ms var(--ease-snap) }
 [data-input=keyboard] [data-slot=button]:active { transform:none }
 .G1 { color:#16715e }
 .G2 { color:#a85a19 }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, Copy, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react'
+import { Check, Copy, RotateCcw, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -48,9 +48,9 @@ export function Composer({ original, label = 'Follow-up draft', id, edits, save,
       onChange={e => edit(e.target.value)} />
     <div className="draft-tools">
       <span role="status">
-        {status === 'failed' ? 'Copy failed. Select the text and use ⌘C or Ctrl+C.'
+        {status === 'failed' ? 'Copy failed. Use ⌘C or Ctrl+C.'
           : status === 'copied' ? <><Check/> Copied to clipboard. Nothing sent.</>
-          : <><LockKeyhole/> {value === original ? 'Editable draft' : 'Edited draft'} · Nothing sent</>}
+          : <>{value === original ? 'Draft' : 'Edited'}<span className="sent-note"> · Nothing sent</span></>}
       </span>
       {undo !== undefined ? <Button variant="ghost" size="sm" onClick={() => {
         edit(undo.text)
