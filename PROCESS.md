@@ -1,0 +1,48 @@
+# Process log
+
+## Who did what
+
+- The requester supplied the brief, the synthetic export and a detailed build prompt. The prompt already specified the 14-day rule, priority tiers, desktop queue, group filter, editable drafts and acceptance cases.
+- OpenAI Codex made the implementation decisions, wrote the decision note, code, tests and documentation, inspected rendered screens, fixed issues and ran the deployment. Git commits identify Codex. The requester approved publication during the run.
+- No candidate-authored code edits, hand-drawn mockups, personal time estimate or teacher interviews were reported in this session. No recruiter communication was sent.
+
+## Prompt record
+
+There was one substantive build prompt. These are five verbatim passages from that same input, in order. The only later user response was publication approval. There were no separate design or debugging prompts to quote.
+
+> Use a ranked student queue with priority, name, group, and a short evidence summary. Provide an All groups / Group 1 / Group 2 filter. A detail panel shows the selected student's dated evidence, what is unknown or pending, and a concrete next action. Keep the selected student visible and the interaction keyboard-accessible. If filtering removes the selection, select the next valid row or show an honest empty state.
+
+> The main demo must work end to end: open the app → identify the highest-priority student and explain why → filter by group → inspect a different case → copy a suggested follow-up draft. Use the real group-to-TA mapping in the file. Drafts must be editable and neutral; do not send email, imply it was sent, or expose course scores or personal details in a draft unnecessarily. Show accurate copy feedback and let the user manually select the text if clipboard access fails. Keep submitted-but-ungraded work distinct from student outreach, e.g. a compact “Needs grading” section or filter.
+
+> - Start with this explicit heuristic: the current review window covers deadlines in the 14 days before the snapshot. High priority: a missing midterm, at least two recent overdue graded-category items genuinely marked missing, or a graded midterm below 50% plus one recent missing item. Review: one recent missing graded-category item, or a graded midterm below 50% on its own. Label 50% as a triage threshold, not an institutional midterm pass rule. Document tie-breakers and window. A withdrawal is excluded before any rules run. Use a deterministic ranking and explain each flag with item titles and states. If the brief or actual data requires a rule change, state why and update the tests.
+
+> - Distinguish missing, no record, excused, pending grading, extension, not yet due, and graded. A missing row is not automatically a confirmed missed submission. Do not penalize work due before enrollment. Do not double-count attempts or apply a late penalty twice. Practice sets and partial-week inactivity must not drive risk. Activity is corroboration only; don't invent a reason a student is struggling or equate a partial week to a full week.
+
+> 4. Run unit tests and a production build. Smoke-test the live flow in a browser: initial queue, group filter, detail evidence, copy or fallback, keyboard navigation, and no console errors. Check the deployed URL in a signed-out session if deployed. Execute these checks; do not describe them as passed if you only wrote the test or could not run it.
+
+## Working notes · Dec 17, 2026 · UTC
+
+- **13:55–13:59.** Read the request, rendered all four brief pages with Poppler and inspected the ZIP README and JSON with unzip and Python. Cross-checked each student’s attempts. S023 had four recent missing marks but had withdrawn. Two active people shared a name. Joined by ID and excluded the withdrawal first.
+- Wrote [the decision note](DECISIONS.md) before implementation. Chose the missing midterm as the first tie-break because verifying one arrangement can change the entire conversation. Preserved the original JSON and compared it byte for byte. Used Node’s test runner for the pure TypeScript logic.
+- **14:53–14:59.** Implemented and checked the React and Vite flow. Kept the list and student record side by side so opening a case leaves the other six in view. Added All students to check exclusions and separated submitted work from outreach. Allowed early A3s in the grading queue after due A2s. Kept the student and TA drafts separate when changing recipients.
+- **15:00–15:05.** Used Playwright with installed headless Chromium, with the browser time zone set to America/Los_Angeles. Added axe-core, fixed a keyboard issue and ran the checks again. Used Git, GitHub CLI, GitHub Actions and Pages to publish. Repeated the browser tests signed out against the public site and built from a clean archive of the tracked source.
+
+## Mistakes found during the run
+
+| What Codex got wrong | What exposed it and what changed |
+| --- | --- |
+| The original row heights clipped the last case by 11 px at 1280×720. At 1280×850 the detail body needed another 29 px. | Chromium screenshots and scroll measurements showed the overflow. Adjusted the row minimums, spacing and breakpoint. The browser suite now checks every default copy button at four sizes. |
+| The initial smoke script tried to click the first text match for “Needs grading.” | Playwright timed out on a paragraph in the closed explanation dialog. Changed the locator to the visible button’s role and name. |
+| A long record with no draft had no focus target for scrolling. | The axe scan failed on All students. Added a labeled, focusable region and an inset focus ring. Added a Tab and Page Down test for Amara’s record. |
+| The initial axe integration referenced a TypeScript default export that the namespace didn’t declare. | The build failed. Used the module’s type directly and reran type-checking and the browser checks. |
+
+## Checked
+
+- The original and tracked course exports matched. The SHA-256 digest is `8d6b46d31d24b0ef48458abf529da50e1133962535e6fd23e6989123de872747`.
+- `npm test` passed 11 tests. `npm run build` passed. Repeated both after `npm ci --offline --no-audit --no-fund` in a clean source archive with a populated local npm cache.
+- `npm run test:browser` passed 10 tests on the local production preview. The installed Chromium executable was supplied through `CHROMIUM_PATH`. The [Pages build](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50083336304) succeeded. Running the same suite with `DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/` against the deployed app passed all 10 in fresh signed-out contexts. No browser console errors or uncaught exceptions were observed.
+- The successful clipboard path read back the edited draft. The rejection path used an injected denial and confirmed full manual selection. There was no mail integration, real-user test, screen reader session or Safari/Firefox pass.
+
+## Time
+
+The first recorded clock check was 13:55 UTC. The documentation checkpoint was around 15:06 UTC, about **71 minutes of elapsed agent-session time**. The clock advanced about 54 minutes between the rules commit and the next recorded implementation command. The cause is unknown. That interval is included in elapsed time. There is no reliable measurement of focused time during the gap. The candidate’s own time is unknown.
