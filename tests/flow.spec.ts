@@ -574,3 +574,71 @@ test('slash focuses student lookup and stays literal when editing a message', as
   await page.keyboard.type('/Friday')
   await expect(field).toHaveValue('Thursday/Friday')
 })
+
+test('priority explanations follow the selected record and return keyboard focus', async ({page}) => {
+  const badge = page.getByRole('button', {name:/priority. Why this student/})
+  const dialog = page.getByRole('dialog', {name:'How priority works'})
+  for (const [student, evidence] of [
+    ['Nour', 'A missing midterm takes priority'],
+    ['Lea', 'The midterm score of 44%'],
+    ['Milica', 'Quiz 5 is marked missing'],
+  ]) {
+    await page.getByRole('button', {name:new RegExp(student)}).click()
+    await badge.click()
+    await expect(dialog.getByRole('heading', {name:new RegExp('Why ' + student)})).toBeVisible()
+    await expect(dialog).toContainText(evidence)
+    expect(await dialog.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
+    await page.keyboard.press('Escape')
+    await expect(badge).toBeFocused()
+  }
+})
+
+test('last matching case offers a single review and undo without claiming a next result', async ({page}) => {
+  await page.getByLabel('Search students').fill('Nour')
+  await expect(page.getByRole('button',{name:'Review & next'})).toHaveCount(0)
+  await page.keyboard.press('Control+k')
+  await page.getByRole('option',{name:'Mark reviewed'}).click()
+  await expect(page.getByText('1 of 7 reviewed')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Reopen'})).toBeVisible()
+  await page.getByRole('button',{name:'Undo'}).click()
+  await expect(page.getByText('0 of 7 reviewed')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Mark reviewed'})).toBeVisible()
+  await page.getByRole('button',{name:'Clear search'}).click()
+  await expect(page.getByRole('button',{name:'Review & next'})).toBeVisible()
+})
+
+test('undo restores exact draft edits and clears when a different tab replaces the text', async ({page, context}) => {
+  const draft = page.getByLabel('Follow-up draft')
+  const restore = page.getByRole('button',{name:'Undo reset'})
+  const reset = page.getByRole('button',{name:'Reset draft'})
+  const text = 'Hi Nour, can we meet at 10?\n\nMila'
+  await draft.fill(text)
+  await reset.click()
+  await expect(draft).not.toHaveValue(text)
+  await restore.click()
+  await expect(draft).toHaveValue(text)
+  await expect(draft).toBeFocused()
+  await page.reload()
+  await expect(draft).toHaveValue(text)
+  await reset.click()
+  await expect(restore).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('./')
+  await other.getByLabel('Follow-up draft').fill('Newer note')
+  await expect(draft).toHaveValue('Newer note')
+  await expect(restore).toHaveCount(0)
+})
+
+test('undo reset is scoped to the active TA brief', async ({page}) => {
+  await page.getByRole('button',{name:'Create TA brief'}).click()
+  const dialog = page.getByRole('dialog')
+  const field = dialog.getByRole('textbox',{name:'TA brief'})
+  await field.fill('Petar, could you follow up this week?')
+  await dialog.getByRole('button',{name:'Reset draft'}).click()
+  await dialog.getByRole('button',{name:'Undo reset'}).click()
+  await expect(field).toHaveValue('Petar, could you follow up this week?')
+  await dialog.getByRole('button',{name:'Reset draft'}).click()
+  await dialog.getByRole('combobox',{name:'Brief priority'}).click()
+  await page.getByRole('option',{name:'High only'}).click()
+  await expect(dialog.getByRole('button',{name:'Undo reset'})).toHaveCount(0)
+})

@@ -34,28 +34,32 @@ function PriorityReason({person}: {person:Case}) {
   const gap = missing.length ? names + (missing.length === 1 ? ' is' : ' are') + ' marked missing.' : ''
   const exam = lowMidterm == null ? '' : `The midterm score of ${lowMidterm}% is below the ${midtermThreshold}% review threshold.`
   const why = missing.includes(midterm)
-    ? 'A missing midterm alone puts a student in the High group.'
+    ? 'A missing midterm takes priority over other gaps.'
     : missing.length > 1 ? 'Two or more missing items qualify for High priority.'
-    : priority === 'High' ? 'Either signal alone would prompt a review. Together they raise the priority to High.'
-    : 'One signal calls for a review.'
+    : priority === 'High' ? 'A low midterm score and missing work together make this a high priority.'
+    : 'This calls for a check-in this week.'
   return <section className="priority-reason">
-    <h3>Why {firstName(student.name)} is here</h3>
+    <h3>Why {firstName(student.name)} {priority === 'High' ? 'is a high priority' : 'needs a review'}</h3>
     <p>{exam} {gap} {why}</p>
   </section>
 }
 
 export function Criteria({ open, change, restore, person }: Modal & {person?:Case}) {
   return <Dialog open={open} onOpenChange={show => change(show ? 'rules' : null)}>
-    <DialogContent onCloseAutoFocus={restore} className="rules">
+    <DialogContent onCloseAutoFocus={restore} className="rules sm:max-w-[610px]">
       <DialogHeader>
         <DialogTitle>How priority works</DialogTitle>
         <DialogDescription>We check the last {reviewDays} days of deadlines, from {stamp(start)} up to {stamp(asOf)} in course time. Extensions replace the original deadline.</DialogDescription>
       </DialogHeader>
       {person?.priority && <PriorityReason person={person}/>}
-      <section><h3>High</h3>
-        <p>A missing midterm, two or more items marked missing, or a midterm below {midtermThreshold}% alongside a missing item.</p></section>
-      <section><h3>Review</h3>
-        <p>One other missing item or a midterm below {midtermThreshold}% alone. We use {midtermThreshold}% as a triage threshold. The course pass mark applies only to the overall grade.</p></section>
+      <div className="rule-pair">
+        <section><h3>High</h3>
+          <p>A missing midterm, two or more missing items, or a midterm below {midtermThreshold}% with one missing item.</p>
+        </section>
+        <section><h3>Review</h3>
+          <p>One other missing item or a midterm below {midtermThreshold}% alone. This is a triage threshold. The pass mark applies to the overall grade.</p>
+        </section>
+      </div>
       <section><h3>Order within a priority</h3>
         <p>Missing midterm first, then more missing items, lower midterm results below {midtermThreshold}%, more recent gaps and finally student ID.</p></section>
       <section><h3>What stays out</h3>

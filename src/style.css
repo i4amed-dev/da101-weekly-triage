@@ -140,15 +140,15 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 .view-bar { height:var(--tabs); background:white; border-bottom:1px solid var(--line) }
 .view-bar .wrap { gap:16px; height:100% }
 .groups { margin-left:auto; position:relative; background:#eff2f0; padding:3px; border-radius:9px; gap:1px }
-.groups button { border-radius:6px; color:#56645e; height:31px; padding-inline:14px; font-size:13px; font-weight:520; position:relative }
+.groups button { border-radius:6px; color:#56645e; height:31px; padding-inline:14px; font-size:13px; font-weight:550; position:relative }
 .groups button:hover { color:var(--ink); background:#ffffff66 }
-.groups button[aria-pressed=true] { color:#143a31; font-weight:570; background:transparent }
+.groups button[aria-pressed=true] { color:#143a31; background:transparent }
 .create { height:37px; color:#1c3b32; box-shadow:0 1px 2px #10231a0a }
 .create svg { color:var(--primary) }
 .view-bar nav { height:100%; gap:clamp(22px,2.34vw,37px); position:relative }
-.view-bar nav button { color:var(--gray); padding:0; border-radius:0; height:100%; background:transparent; font-size:14px; font-weight:510; gap:8px; position:relative }
+.view-bar nav button { color:var(--gray); padding:0; border-radius:0; height:100%; background:transparent; font-size:14px; font-weight:560; gap:8px; position:relative }
 .view-bar nav button:hover { color:var(--ink) }
-.view-bar nav button[aria-pressed=true] { color:var(--primary); font-weight:615 }
+.view-bar nav button[aria-pressed=true] { color:var(--primary); font-weight:560 }
 .selection-bar { position:absolute; left:0; bottom:-1px; height:2.5px; border-radius:2px 2px 0 0; background:var(--primary); transition:transform 260ms var(--ease-travel),width 200ms var(--ease-travel); pointer-events:none }
 .groups .selection-bar { inset-block:3px; height:auto; border-radius:7px; background:white; box-shadow:0 1px 3px #1e332827,0 0 0 1px #263b310a }
 .count { font-size:12px; line-height:20px; min-width:21px; padding-inline:6px; color:#54605c; font-weight:560; border-radius:6px; background:#eef1ef; font-variant-numeric:tabular-nums }
@@ -160,6 +160,8 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 .progress[data-complete=true] { color:var(--primary); font-weight:580 }
 .progress svg { width:15px; height:15px }
 .progress[data-complete=true] .track { display:none }
+.track i[data-done=true] { animation:fill-slot 260ms var(--ease-snap) }
+@keyframes fill-slot { 40% { transform:scaleY(1.75) } }
 
 .workspace {
   flex:1; min-height:0; display:grid; grid-template-columns:clamp(398px,35.6%,493px) minmax(0,1fr);
@@ -207,7 +209,10 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 .hint kbd:last-child { margin-right:4px }
 .queue footer { justify-content:space-between; gap:8px }
 .match-count { margin-left:10px }
-.queue footer:has(.undo,.match-count) .track { display:none }
+.undo > span { white-space:nowrap }
+@media (max-width:1190px) {
+  .queue footer:has(.undo,.match-count) .track { display:none }
+}
 .undo { gap:6px; color:#255c50 }
 .undo svg { width:15px }
 .symbol svg { transition:opacity 150ms,transform 200ms var(--ease-snap) }
@@ -298,6 +303,9 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 .draft-tools .assist:hover svg { transform:rotate(-12deg) scale(1.12) }
 .draft-tools .assist svg { transition:transform 210ms var(--ease-snap) }
 .composer[data-copy=copied] [role=status] svg,.progress[data-complete=true] svg { animation:mark-in 250ms var(--ease-snap) }
+.rule-pair { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding-block:4px 16px; border-bottom:1px solid var(--line) }
+.rule-pair section:first-child h3 { color:#a73436 }
+.rule-pair section:last-child h3 { color:#805218 }
 .priority-reason { background:var(--color-accent); color:var(--pine); border-radius:9px; padding:15px 17px }
 .edits-dialog ul { border-top:1px solid var(--line) }
 .edits-dialog li button { width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:13px 8px; border-bottom:1px solid var(--line) }
@@ -448,7 +456,7 @@ button:focus-visible,[role="tab"]:focus-visible,[tabindex="0"]:focus-visible,.st
 }
 
 @keyframes record-in {
-  from { opacity:0; transform:translateY(5px) }
+  from { opacity:.42; transform:translateY(4px) }
 }
 @keyframes mark-in {
   from { opacity:0; transform:scale(.6) }

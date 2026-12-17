@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/u
 import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
 import { Priority, RecordPanel } from './Record.tsx'
 import { asOf, course, date, followUp, grading, keyOf, modes, roster, type Entry, type Mode } from './workspace.ts'
-import { reason, shortTitle } from './followUp.ts'
+import { firstName, reason, shortTitle } from './followUp.ts'
 import type { Case } from './triage.ts'
 import { filters, useDemo, type DemoStore } from './storage.ts'
 import './style.css'
@@ -221,7 +221,7 @@ function Workspace({demo}: { demo: DemoStore }) {
             <Queue showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
             <footer id="queue-help">
               {resetNotice && !last && demo.status !== 'reset-failed' ? <div className="undo" role="status">Demo reset</div> : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
-                <Check/> {last.student.name} reviewed
+                <Check/> <span>{firstName(last.student.name)} reviewed</span>
                 <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
               </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Navigate{(filter !== filters[0] || query) && <span className="match-count">{entries.length} {entries.length === 1 ? 'result' : 'results'}</span>}</div>}
               {mode === 'Follow-up' && <Progress completed={completed} total={visible.length}/>}
