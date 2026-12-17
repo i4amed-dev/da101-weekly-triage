@@ -1,319 +1,271 @@
-import { StrictMode, useEffect, useRef, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import data from '../data/course.json'
-import { triage, midtermThreshold, reviewDays, type Case, type Evidence } from './triage.ts'
-import { reason, shortTitle, suggestion, firstName } from './followUp.ts'
-import { Icon, Kestrel } from './Icons.tsx'
+import { ArrowDown, ArrowUp, BookOpen, Check, CircleHelp, ClipboardPenLine, FileStack, Inbox, ListFilter, Search, Users, UsersRound, X, Zap } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Kbd } from '@/components/ui/kbd'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
+import { Actions, Brief, Criteria, type Overlay } from './Dialogs.tsx'
+import { Portrait, Priority, RecordPanel } from './Record.tsx'
+import { asOf, course, date, followUp, grading, initials, keyOf, modes, roster, week, type Entry, type Mode } from './workspace.ts'
+import { reason, shortTitle } from './followUp.ts'
+import type { Case } from './triage.ts'
 import './style.css'
 
-const { course, as_of: asOf } = data
-const { roster, followUp, grading, start } = triage(data)
-const modes = ['Follow-up', 'Needs grading', 'All students'] as const
-type Mode = typeof modes[number]
-interface Entry { person: Case, evidence?: Evidence }
-function keyOf({ person, evidence }: Entry) {
-  return person.student.id + (evidence?.item.id ?? '')
-}
-
-function date(value: string, long = false) {
-  const options: Intl.DateTimeFormatOptions = { timeZone: 'UTC', month: 'short', day: 'numeric' }
-  if (long) Object.assign(options, { weekday: 'short', year: 'numeric' })
-  return new Date(value.slice(0, 10) + 'T00:00Z').toLocaleDateString('en-US', options)
-}
-function stamp(value: string) {
-  return date(value) + ' at ' + value.slice(11, 16)
-}
-function initials(name: string) {
-  const words = name.split(' ')
-  return words[0][0] + words.at(-1)![0]
-}
-
-function Avatar({ person }: { person: Case }) {
-  return <span aria-hidden="true" className={'avatar color-' + (Number(person.student.id.slice(1)) % 7)}>
-    {initials(person.student.name)}
-  </span>
-}
-
-function Priority({ person }: { person: Case }) {
-  const level = person.priority
-  if (!level) return null
-  return <span className={'badge ' + level}>
-    <Icon name={level === 'High' ? 'high' : 'review'} size={14}/>{level}
-  </span>
-}
-
-function Criteria() {
-  const dialog = useRef<HTMLDialogElement>(null)
-  return <>
-    <button className="link" onClick={() => dialog.current!.showModal()}>
-      <Icon name="info" size={17}/>How priority works
-    </button>
-    <dialog ref={dialog} aria-labelledby="criteria-title"
-      onClick={event => { if (event.target === dialog.current) dialog.current.close() }}>
-      <div className="rules">
-        <header><h2 id="criteria-title">How priority works</h2>
-          <button aria-label="Close" onClick={() => dialog.current!.close()}><Icon name="close"/></button>
-        </header>
-        <p>We check deadlines over the past {reviewDays} days, from {stamp(start)} up to {stamp(asOf)} in course time. We use each student’s extended deadline when available.</p>
-        <h3>High</h3>
-        <p>A missing midterm, two or more items marked missing, or a midterm below {midtermThreshold}% alongside a missing item.</p>
-        <h3>Review</h3>
-        <p>One other missing item or a midterm below {midtermThreshold}% alone. We use {midtermThreshold}% as a triage threshold. The course pass mark applies only to the overall grade.</p>
-        <h3>Order within a priority</h3>
-        <p>Missing midterm first, then more missing items, lower midterm results below {midtermThreshold}%, more recent gaps and finally student ID.</p>
-        <h3>What stays out</h3>
-        <p>We checked {roster.length} active students out of {data.students.length}. We skip withdrawals, practice, pre-enrollment deadlines and excused work. Only explicit missing marks count. A missing mark doesn’t tell us why.</p>
-        <p>Work awaiting a grade goes to Needs grading. Each quiz shows its best graded attempt. The lowest quiz drops only in the course grade. Activity is context only. Week {data.current_week} is still in progress.</p>
-      </div>
-    </dialog>
-  </>
-}
-
-function CourseHeader({ group, changeGroup }: { group: string, changeGroup: (value: string) => void }) {
-  return <>
-    <header className="masthead">
-      <div className="wrap brand-bar">
-        <div className="brand"><Kestrel/>Kestrel Polytechnic</div>
-        <div className="course"><strong>{course.code}</strong> · {course.title}</div>
-        <div className="teacher"><span className="avatar" aria-hidden="true">{initials(course.teacher.name)}</span>
-          {course.teacher.name}</div>
-      </div>
-    </header>
-    <div className="wrap titlebar">
-      <div>
-        <div className="title"><h1>Weekly Triage</h1><span>Week {data.current_week} of {course.weeks_in_term}</span></div>
-        <div className="snapshot"><Icon name="calendar" size={16}/>
-          <time dateTime={asOf}>{date(asOf, true)} · {asOf.slice(11)} course time</time>
-        </div>
-      </div>
-      <div className="controls">
-        <Criteria/>
-        <label className="group-filter">
-          <Icon name="users" size={19}/>
-          <select aria-label="Filter by group" value={group} onChange={e => changeGroup(e.target.value)}>
-            <option value="">All groups</option>
-            {course.groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
-          <Icon name="down" size={16}/>
-        </label>
-      </div>
-    </div>
-  </>
-}
-
-function QueueRow({ entry, current, choose, move }: {
-  entry: Entry, current: boolean, choose: () => void, move: (key: string) => void
+const symbols = [Inbox, ClipboardPenLine, UsersRound]
+const filters = ['All priorities', 'High', 'Review', 'Unreviewed'] as const
+const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+function Sidebar({ group, mode, counts, navigate, rules }: {
+  group: string, mode: Mode, counts: number[], navigate: (mode: Mode, group: string) => void, rules: () => void
 }) {
-  const ref = useRef<HTMLButtonElement>(null)
+  return <aside className="sidebar">
+    <div className="brand">
+      <svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#075e49"/>
+        <path fill="#a4efd4" d="M7 6.5h7.5V18L7 27z"/>
+        <path fill="white" d="M8 29 22 7h8L15.5 29Z"/>
+        <path fill="#a4efd4" d="m19 24 4-6 7 11h-8z"/>
+      </svg>
+      Kestrel
+    </div>
+    <div className="course">
+      <div className="course-id"><BookOpen/>{course.code} · {course.term}</div>
+      <strong>{course.title}</strong>
+      <div className="weeks" aria-hidden>{Array.from({ length: course.weeks_in_term }, (_, i) =>
+        <span key={i} data-past={i < week}/>)}</div>
+      Week {week} of {course.weeks_in_term}
+    </div>
+    <nav aria-label="Queues">
+      <h2>Workspace</h2>
+      {modes.map((m,i) => {
+        const Symbol = symbols[i]
+        return <Button key={m} variant="ghost" aria-pressed={m === mode} onClick={() => navigate(m, group)}>
+          <Symbol/>{m} <span className="count">{counts[i]}</span>
+        </Button>
+      })}
+    </nav>
+    <div role="group" className="groups" aria-label="Filter by group">
+      <h2>Lab groups</h2>
+      {[{id: '', name: 'All groups'}, ...course.groups].map(g => <Button key={g.id} variant="ghost"
+        aria-pressed={group === g.id} onClick={() => navigate(mode, g.id)}>
+        {g.id ? <span className={'group-dot ' + g.id}/> : <Users/>}{g.name}
+        {g.id === group && <Check className="ml-auto"/>}
+      </Button>)}
+    </div>
+    <Button variant="ghost" className="how" onClick={rules}><CircleHelp/>How priority works</Button>
+    <div className="teacher">
+      <Avatar aria-hidden><AvatarFallback>{initials(course.teacher.name)}</AvatarFallback></Avatar>
+      <div>{course.teacher.name}<span>Lecturer</span></div>
+    </div>
+  </aside>
+}
+
+function Topbar({ open }: { open: (overlay: Overlay) => void }) {
+  return <header className="topbar">
+    <div><h1>Weekly Triage</h1>
+      <time dateTime={asOf}>{date(asOf, true)} · {asOf.slice(11)} course time</time>
+    </div>
+    <Button variant="outline" onClick={() => open('actions')} aria-keyshortcuts="Meta+k Control+k">
+      <Zap/>Quick actions<Kbd>{mac ? '⌘ K' : 'Ctrl K'}</Kbd>
+    </Button>
+    <Button className="create" onClick={() => open('brief')}><FileStack/>Create TA brief</Button>
+  </header>
+}
+
+function Queue({ entries, current, choose, reviewed, list }: {
+  entries: Entry[], current?: Entry, choose: (key: string) => void,
+  reviewed: Set<string>, list: RefObject<HTMLOListElement | null>
+}) {
+  const index = current ? entries.indexOf(current) : -1
   useEffect(() => {
-    if (current) ref.current?.scrollIntoView({ block: 'nearest' })
-  }, [current, entry.person, entry.evidence])
-  const { person, evidence } = entry
-  return <li>
-    <button className="student" ref={ref} aria-pressed={current} tabIndex={current ? 0 : -1}
-      onClick={choose} onKeyDown={event => {
-        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-          event.preventDefault()
-          move(event.key)
-        }
-      }}>
-      <Avatar person={person}/>
-      <span className="student-copy">
-        <span className="identity"><strong>{person.student.name}</strong><span>{person.group.name}</span></span>
-        <span className="reason">{evidence
-          ? shortTitle(evidence.item.title) + ' · Submitted ' + date(evidence.row!.submitted_at!)
-          : reason(person)}</span>
-      </span>
-      {evidence ? <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span> : <Priority person={person}/>}
-      <Icon name="right" size={17}/>
-    </button>
-  </li>
-}
-
-function workStatus(e: Evidence) {
-  if (e.state === 'graded') {
-    return e.item.category === 'exam'
-      ? (e.row!.score! * 100 / e.item.max_points) + '%'
-      : e.row!.score + '/' + e.row!.max_points
-  }
-  if (e.state === 'pending') return 'Needs grading'
-  return e.state.charAt(0).toUpperCase() + e.state.slice(1)
-}
-
-function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boolean }) {
-  const category = e.item.category
-  const graded = e.state === 'graded'
-  const low = graded && e.item.id === 'M1' && e.row!.score! * 100 / e.item.max_points < midtermThreshold
-  const detail = [
-    e.extended && 'Extended to ' + stamp(e.due),
-    e.extended && e.timing,
-    e.makeUp && 'Make-up on ' + date(e.makeUp),
-    graded && e.row!.score! > e.row!.max_points && e.row!.note,
-    graded && e.row!.penalty_pct > 0 && e.row!.penalty_pct + '% late penalty included',
-    full && category === 'quiz' && graded && 'Best graded attempt',
-    !e.item.counts_toward_grade && 'Practice only',
-  ].filter(Boolean).join(' · ')
-  return <li className="work">
-    <Icon name={category === 'quiz' || category === 'exam' ? category : 'assignment'} size={17}/>
-    <div>{e.item.title.replace(' - ', ' · ')}{detail && <small>{detail}</small>}</div>
-    <span className="work-date" title={stamp(e.due)}>Due {date(e.due)}</span>
-    <span className={'state ' + (low ? 'low' : e.state)}>
-      {graded && <span className="sr-only">Graded </span>}
-      {low && 'Low · '}{workStatus(e)}
-    </span>
-  </li>
-}
-
-function FollowUp({ person, edits, save }: {
-  person: Case, edits: Record<string, string>, save: (key: string, text: string) => void
-}) {
-  const [ta, setTA] = useState(false)
-  const suggested = suggestion(person, ta)
-  const key = person.student.id + (ta ? '-ta' : '')
-  const message = edits[key] ?? suggested.draft
-  return <section className="next">
-    <div className="section-head">
-      <h3><Icon name="draft" size={19}/>Suggested follow-up</h3>
-      <label className="recipient">
-        <select aria-label="Draft recipient" value={ta ? 'ta' : 'student'} onChange={e => setTA(e.target.value === 'ta')}>
-          <option value="student">To {firstName(person.student.name)}</option>
-          <option value="ta">To {firstName(person.group.ta)} (TA)</option>
-        </select>
-        <Icon name="down" size={15}/>
-      </label>
-    </div>
-    <p>{suggested.action}</p>
-    <Draft key={key} value={message} onChange={text => save(key, text)}/>
-  </section>
-}
-
-function Draft({ value, onChange }: { value: string, onChange: (text: string) => void }) {
-  const field = useRef<HTMLTextAreaElement>(null)
-  const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
-  const version = useRef(0)
-  async function copy() {
-    const request = ++version.current
-    setStatus('copying')
-    try {
-      await navigator.clipboard.writeText(value)
-      if (request === version.current) setStatus('copied')
-    } catch {
-      if (request !== version.current) return
-      setStatus('failed')
-      field.current?.focus()
-      field.current?.select()
-    }
-  }
-  return <div className="composer">
-    <textarea ref={field} aria-label="Follow-up draft" spellCheck="false" value={value}
-      onChange={e => { version.current++; setStatus('idle'); onChange(e.target.value) }}/>
-    <div className="draft-actions">
-      <span role="status">{status === 'failed' ? 'Copy failed. Select the text and use ⌘C or Ctrl+C.'
-        : status === 'copied' ? 'Copied to clipboard. Nothing sent.' : 'Editable draft · Nothing sent'}</span>
-      <button className="copy" onClick={copy} disabled={!value.trim() || status === 'copying'}>
-        <Icon name={status === 'copied' ? 'check' : 'copy'} size={17}/>
-        {status === 'copied' ? 'Copied' : status === 'copying' ? 'Copying…' : 'Copy draft'}
-      </button>
-    </div>
-  </div>
-}
-
-function Detail({ entry, mode, edits, save }: {
-  entry: Entry, mode: Mode, edits: Record<string, string>, save: (key: string, text: string) => void
-}) {
-  const { person: c, evidence } = entry
-  const activeAt = c.student.last_active_at
-  const pending = c.pending.map(e => shortTitle(e.item.title)).join(', ')
-  return <article className="detail panel" aria-labelledby="student-name">
-    <header className="profile">
-      <Avatar person={c}/>
-      <div>
-        <div className="profile-name">
-          <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c}/>}
-        </div>
-        <div className="meta"><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab}</span></div>
-      </div>
-    </header>
-    <div className="detail-body" tabIndex={mode === 'All students' ? 0 : undefined}
-      role="region" aria-label="Student record">
-      {evidence && <section className="grading-note">
-        <h3>Grade {shortTitle(evidence.item.title)}</h3>
-        <p>Submitted {stamp(evidence.row!.submitted_at!)}. {evidence.due > asOf
-          ? 'This came in early. Prioritize work that’s already due.' : 'Return feedback this week before the next assignment.'}</p>
-        <p>{c.priority ? 'There’s a separate follow-up for ' + reason(c).toLowerCase() + '.' : 'No outreach needed for this submission.'}</p>
-      </section>}
-      <section className="evidence">
-        <div className="section-head">
-          <h3>{evidence ? 'Submission' : 'Recent coursework'}</h3>
-          {!evidence && <span>{date(start)} – {date(asOf)}</span>}
-        </div>
-        <ul>{(evidence ? [evidence] : c.recent).map(e => <WorkRow key={e.item.id} evidence={e}/>)}</ul>
-        {!evidence && <div className="context">
-          <Icon name="clock" size={16}/>
-          <span>Last active {stamp(activeAt)}. {pending ? pending + ' awaits grading.'
-            : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
-        </div>}
-      </section>
-      {c.priority && !evidence && <FollowUp person={c} edits={edits} save={save}/>}
-      {mode === 'All students' && <section className="record">
-        <h3>Other coursework</h3>
-        <p>Quiz scores show the best graded attempt per quiz. The lowest quiz is dropped only in the course grade.</p>
-        <ul>{c.work.filter(e => !e.inWindow).map(e => <WorkRow key={e.item.id} evidence={e} full/>)}</ul>
-      </section>}
-    </div>
-  </article>
+    list.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [index, list, current?.person, current?.evidence])
+  return <ol ref={list} aria-label="Students" aria-describedby="queue-help">
+    {entries.map((entry, i) => {
+      const { person, evidence } = entry
+      const done = !evidence && reviewed.has(person.student.id)
+      return <li key={keyOf(entry)}>
+        <button className="student" aria-pressed={current === entry} tabIndex={current === entry ? 0 : -1}
+          onClick={() => choose(keyOf(entry))}
+          onKeyDown={event => {
+            const key = event.key
+            if (!['ArrowDown','ArrowUp','Home','End'].includes(key)) return
+            event.preventDefault()
+            const next = key === 'Home' ? 0 : key === 'End' ? entries.length - 1
+              : Math.max(0, Math.min(entries.length - 1, i + (key === 'ArrowDown' ? 1 : -1)))
+            choose(keyOf(entries[next]))
+            list.current!.querySelectorAll('button')[next].focus()
+          }}>
+          <Portrait person={person} reviewed={done}/>
+          <span className="student-copy">
+            <span className="identity"><strong>{person.student.name}</strong><span>{person.group.name}</span></span>
+            <span className="reason">{evidence
+              ? shortTitle(evidence.item.title) + ' · Submitted ' + date(evidence.row!.submitted_at!)
+              : reason(person)}</span>
+          </span>
+          {done && <span className="sr-only">Reviewed</span>}
+          {evidence ? <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span> : <Priority person={person}/>}
+        </button>
+      </li>
+    })}
+  </ol>
 }
 
 function App() {
   const [group, setGroup] = useState('')
   const [mode, setMode] = useState<Mode>('Follow-up')
   const [selection, setSelection] = useState('')
-  const [edits, setEdits] = useState<Record<string, string>>({})
-  const queue = useRef<HTMLOListElement>(null)
+  const [edits, setEdits] = useState<Record<string,string>>({})
+  const [overlay, setOverlay] = useState<Overlay>(null)
+  const activeDialog = useRef<Overlay>(null)
+  const focusOrigin = useRef<HTMLElement | null>(null)
+  const focusResult = useRef(false)
+
+  function show(value: Overlay) {
+    if (value && !activeDialog.current) focusOrigin.current = document.activeElement as HTMLElement
+    activeDialog.current = value
+    setOverlay(value)
+  }
+
+  function restore(event: Event) {
+    event.preventDefault()
+    if (activeDialog.current) return
+    if (focusResult.current || !focusOrigin.current?.isConnected || focusOrigin.current === document.body) {
+      focusCurrent()
+    } else {
+      focusOrigin.current.focus({ preventScroll: true })
+    }
+    focusResult.current = false
+  }
+
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<string>(filters[0])
+  const [reviewed, setReviewed] = useState(new Set<string>())
+  const [last, setLast] = useState<Case>()
+  const list = useRef<HTMLOListElement>(null)
   const match = (c: Case) => !group || c.group.id === group
   const queues: Record<Mode, Entry[]> = {
     'Follow-up': followUp.filter(match).map(person => ({ person })),
     'Needs grading': grading.filter(e => match(e.person)),
     'All students': roster.filter(match).map(person => ({ person })),
   }
-  const entries = queues[mode]
+  const entries = queues[mode].filter(({person}) =>
+    normalize(person.student.name).includes(normalize(query.trim())) &&
+    (filter === filters[0] || person.priority === filter ||
+      (filter === 'Unreviewed' && !reviewed.has(person.student.id))))
   const current = entries.find(e => keyOf(e) === selection) ?? entries[0]
-  const choose = (index: number) => setSelection(keyOf(entries[index]))
-  function move(index: number, key: string) {
-    const next = key === 'Home' ? 0 : key === 'End' ? entries.length - 1
-      : Math.max(0, Math.min(entries.length - 1, index + (key === 'ArrowDown' ? 1 : -1)))
-    choose(next)
-    queue.current!.querySelectorAll('button')[next].focus()
+  const visible = queues['Follow-up']
+  const completed = visible.filter(e => reviewed.has(e.person.student.id)).length
+  const drafts = { edits, save: (id: string, text: string) => setEdits(prev => ({...prev, [id]:text})) }
+
+  function clear() {
+    setQuery('')
+    setFilter(filters[0])
   }
-  function filter(value: string) {
-    setSelection(current && (!value || current.person.group.id === value) ? keyOf(current) : '')
-    setGroup(value)
+  function navigate(m: Mode, g: string, target = current?.person) {
+    clear()
+    setLast(undefined)
+    setMode(m)
+    setGroup(g)
+    const keep = target && (!g || target.group.id === g)
+    const key = keep && m === 'Needs grading' ? grading.find(e => e.person === target) : undefined
+    setSelection(key ? keyOf(key) : keep ? target.student.id : '')
   }
-  return <>
-    <CourseHeader group={group} changeGroup={filter}/>
-    <main className="workspace wrap">
-      <section className="panel queue" aria-label="Student queue">
-        <div className="modes" role="group" aria-label="Queue view">
-          {modes.map(m => <button key={m} aria-pressed={mode === m} onClick={() => {
-            if (mode === m) return
-            const same = queues[m].find(e => e.person === current?.person)
-            setSelection(same ? keyOf(same) : '')
-            setMode(m)
-          }}>{m} <span>{queues[m].length}</span></button>)}
-        </div>
-        <ol ref={queue} aria-label={mode} aria-describedby="queue-help">
-          {entries.map((entry, i) => <QueueRow key={keyOf(entry)} entry={entry}
-            current={current === entry} choose={() => choose(i)} move={key => move(i, key)}/>)}
-        </ol>
-        <footer id="queue-help"><span><kbd>↑</kbd> <kbd>↓</kbd> Move through queue</span>
-          <span>{queues['All students'].length} active students</span></footer>
-      </section>
-      <span role="status" className="sr-only">{entries.length} results. {current && current.person.student.name}</span>
-      {current ? <Detail key={mode + keyOf(current)} entry={current} mode={mode}
-        edits={edits} save={(key, text) => setEdits(prev => ({ ...prev, [key]: text }))}/>
-        : <div className="panel empty">No entries in this group. Try All groups.</div>}
-    </main>
-  </>
+  function focusCurrent() {
+    const target = list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+      ?? document.querySelector<HTMLButtonElement>('.empty button')
+    target?.focus({ preventScroll: true })
+  }
+  function toggle(c: Case) {
+    const updated = new Set(reviewed)
+    if (updated.has(c.student.id)) {
+      updated.delete(c.student.id)
+      setLast(undefined)
+      setSelection(c.student.id)
+    } else {
+      updated.add(c.student.id)
+      setLast(c)
+      const index = entries.findIndex(e => e.person === c)
+      const next = [...entries.slice(index+1), ...entries.slice(0,index)].find(e => !updated.has(e.person.student.id))
+      if (next) setSelection(keyOf(next))
+    }
+    setReviewed(updated)
+    requestAnimationFrame(focusCurrent)
+  }
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      document.documentElement.dataset.input = 'keyboard'
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        show(activeDialog.current === 'actions' ? null : activeDialog.current || 'actions')
+      }
+    }
+    function pointer() { document.documentElement.dataset.input = 'pointer' }
+    document.addEventListener('keydown', keydown, true)
+    document.addEventListener('pointerdown', pointer, true)
+    return () => {
+      document.removeEventListener('keydown', keydown, true)
+      document.removeEventListener('pointerdown', pointer, true)
+    }
+  }, [])
+
+  return <TooltipProvider delayDuration={400}>
+    <div className="desk">
+      <Sidebar {...{group, mode, navigate}} counts={modes.map(m => queues[m].length)} rules={() => show('rules')}/>
+      <Topbar open={show}/>
+      <main className="workspace">
+        <section className="queue" aria-label="Student queue">
+          <div className="queue-top">
+            <div className="section-head">
+              <h2>{mode} <span className="count">{entries.length}</span></h2>
+              {mode === 'Follow-up' && <Select value={filter} onValueChange={f => { setFilter(f); setLast(undefined) }}>
+                <SelectTrigger size="sm" className="filter" aria-label="Filter by priority or review status">
+                  <ListFilter/>{filter}
+                </SelectTrigger>
+                <SelectContent position="popper" align="end">{filters.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+              </Select>}
+            </div>
+            <div className="search">
+              <Search aria-hidden/>
+              <Input value={query} aria-label="Search students" placeholder="Search students…"
+                onChange={e => { setQuery(e.target.value); setLast(undefined) }}
+                onKeyDown={e => {
+                  if (e.key === 'Escape') setQuery('')
+                  if (e.key === 'Enter') list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
+                }}/>
+              {query && <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={() => setQuery('')}><X/></Button>}
+            </div>
+          </div>
+          <Queue key={mode + group + filter} {...{entries, current, reviewed, list}} choose={setSelection}/>
+          <footer id="queue-help">
+            {mode === 'Follow-up' && <div className="progress">
+              <div className="track"><i style={{ transform: `scaleX(${completed / (visible.length || 1)})` }}/></div>
+              <span>{completed} of {visible.length} reviewed</span>
+            </div>}
+            {last ? <div className="undo" role="status">
+              <Check/> {last.student.name} reviewed
+              <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
+            </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Move through queue</div>}
+          </footer>
+        </section>
+        <span role="status" className="sr-only">{entries.length} results. {current?.person.student.name}</span>
+        {current ? <RecordPanel key={mode + keyOf(current)} entry={current} {...{mode, reviewed, toggle, ...drafts}}/>
+          : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
+            <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
+      </main>
+    </div>
+    <Criteria open={overlay === 'rules'} change={show} restore={restore}/>
+    <Brief open={overlay === 'brief'} change={show} restore={restore} initialGroup={group || current?.person.group.id || course.groups[0].id} {...drafts}/>
+    <Actions open={overlay === 'actions'} change={show} restore={restore}
+      navigate={(m,g) => { focusResult.current = true; navigate(m,g) }}
+      jump={c => { focusResult.current = true; navigate(c.priority ? 'Follow-up' : 'All students', '', c) }}
+      review={mode === 'Follow-up' && current && !reviewed.has(current.person.student.id)
+        ? () => { focusResult.current = true; toggle(current.person) } : undefined}/>
+  </TooltipProvider>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App/></StrictMode>)

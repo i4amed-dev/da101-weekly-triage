@@ -1,0 +1,52 @@
+import { useRef, useState } from 'react'
+import { Check, Copy, LockKeyhole, RotateCcw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import type { Edits } from './workspace.ts'
+
+export function Composer({ original, label = 'Follow-up draft', id, edits, save, brief = false }:
+  Edits & { original: string, label?: string, id: string, brief?: boolean }) {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
+  const version = useRef(0)
+  const value = edits[id] ?? original
+  const edit = (next: string) => {
+    version.current++
+    setStatus('idle')
+    save(id, next)
+  }
+  async function copy() {
+    const request = ++version.current
+    setStatus('copying')
+    try {
+      await navigator.clipboard.writeText(value)
+      if (request === version.current) setStatus('copied')
+    } catch {
+      if (request !== version.current) return
+      setStatus('failed')
+      field.current?.focus()
+      field.current?.select()
+    }
+  }
+  return <div className="composer" data-copy={status}>
+    <Textarea ref={field} aria-label={label} spellCheck="false" value={value}
+      onChange={e => edit(e.target.value)} />
+    <div className="draft-tools">
+      <span role="status">
+        {status === 'failed' ? 'Copy failed. Select the text and use ⌘C or Ctrl+C.'
+          : status === 'copied' ? <><Check/> Copied to clipboard. Nothing sent.</>
+          : <><LockKeyhole/> Editable draft · Nothing sent</>}
+      </span>
+      {value !== original && <Tooltip>
+        <TooltipTrigger asChild><Button aria-label="Reset draft" variant="ghost" size="icon-sm"
+          onClick={() => { edit(original); field.current?.focus() }}><RotateCcw/></Button></TooltipTrigger>
+        <TooltipContent>Reset draft</TooltipContent>
+      </Tooltip>}
+      <Button className="copy" onClick={copy} disabled={!value.trim() || status === 'copying'}>
+        <span className="symbol"><Copy/><Check/></span>
+        {status === 'copied' ? 'Copied' : status === 'copying' ? 'Copying…' : brief ? 'Copy brief' : 'Copy draft'}
+      </Button>
+    </div>
+  </div>
+}
