@@ -8,7 +8,7 @@
 
 ## Prompt record
 
-There was one substantive build prompt. These are five verbatim passages from that same input, in order. The only later user response was publication approval. There were no separate design or debugging prompts to quote.
+The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. A later redesign request is recorded below.
 
 > Use a ranked student queue with priority, name, group, and a short evidence summary. Provide an All groups / Group 1 / Group 2 filter. A detail panel shows the selected student's dated evidence, what is unknown or pending, and a concrete next action. Keep the selected student visible and the interaction keyboard-accessible. If filtering removes the selection, select the next valid row or show an honest empty state.
 
@@ -43,6 +43,21 @@ There was one substantive build prompt. These are five verbatim passages from th
 - `npm run test:browser` passed 10 tests on the local production preview. The installed Chromium executable was supplied through `CHROMIUM_PATH`. The [Pages build](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50083336304) succeeded. Running the same suite with `DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/` against the deployed app passed all 10 in fresh signed-out contexts. No browser console errors or uncaught exceptions were observed.
 - The successful clipboard path read back the edited draft. The rejection path used an injected denial and confirmed full manual selection. There was no mail integration, real-user test, screen reader session or Safari/Firefox pass.
 
-## Time
+## Initial build time
 
 The first recorded clock check was 13:55 UTC. The documentation checkpoint was around 15:06 UTC, about **71 minutes of elapsed agent-session time**. The clock advanced about 54 minutes between the rules commit and the next recorded implementation command. The cause is unknown. That interval is included in elapsed time. There is no reliable measurement of focused time during the gap. The candidate’s own time is unknown.
+
+## Follow-up redesign · Dec 17, 2026
+
+The requester’s next design prompt, verbatim:
+
+> use shacdn ui kit for ui and redesign it again. make it clean, modern, and add motions, interactions, macro actions, animations,...
+
+- Codex used the frontend design and animation skills and installed components from the shadcn/ui New York registry. The redesign uses Radix controls, cmdk search, Tailwind, Lucide and locally bundled Geist. The data and ranking modules are unchanged.
+- The requester asked for macro actions. Codex chose two tasks Mila would repeat during a review. Mark a case reviewed and advance, or draft one private summary for a lab TA. Progress and edits are session-only. A brief starts with that lab’s flagged students, including reviewed cases. It leaves out grades and reasons for an absence.
+- Codex used CSS transforms and opacity for short transitions on the record, recipient switch, copied state and review progress. Keyboard input and reduced motion skip animations. No animation runtime was added.
+- The new dialog initially lost focus on Escape. The keyboard test reproduced it. Codex added focus return to the opener or the selected search result. The new search input also broke an ambiguous textbox selector, which now identifies the draft by name.
+- An axe scan sampled text during a fade while opening the TA dialog. Codex made the check wait for fonts and active animations to finish and reran it twice. Both checks passed on all views and dialogs. A separate motion test checks keyboard and reduced-motion behavior.
+- Codex ran a clean install from the tracked source, all 11 data tests, the production build and 15 local Chromium tests. The clean build matched the preview output byte for byte. The standalone copy opened from disk in Chromium.
+- The [redesign deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50125859494) succeeded. All 15 browser tests passed on the live site in fresh signed-out Chromium sessions with no console errors. The checks include copying an edited TA brief, switching groups, Undo, searching duplicate names, reduced motion and the original student workflow.
+- The follow-up session ran from approximately 18:13 to 18:27 UTC on Dec 17, about 14 minutes. The two agent sessions total roughly 85 minutes of elapsed time, including the initial clock gap. The interval between requests is excluded. No new candidate work time was reported.

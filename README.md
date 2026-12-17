@@ -10,10 +10,16 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 
 1. Open Nour El-Sayed’s record. Four items are marked missing, including the Oct 21 midterm. The last visit was Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
 2. Filter to **Group 2**. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
-3. Switch **To Lea** to **To Selin (TA)**. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
+3. Switch **Student** to **TA**. Check that the recipient is Selin Aydın. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
 4. Clear the filter. In **Needs grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
 
-Tab to the selected student, then use ↑, ↓, Home or End. Tab again to edit the recipient and draft. Escape closes the criteria dialog. **All students** includes unflagged records so you can check exclusions.
+## Working through a lab
+
+- **Review & next** marks the current case reviewed in this session and advances to the next unreviewed match, wrapping once. It leaves priority and evidence intact. Use **Undo** immediately or **Reopen** on any reviewed student. Filter to **Unreviewed** to see the remaining work. Progress covers the selected lab group across all priorities.
+- **Create TA brief** prepares one editable note for a group’s assigned TA. The default group follows the active filter or selected student. Choose High only or High and Review. This covers the entire chosen group, including reviewed cases, regardless of name search. Drafts stay separate by group and priority scope. The template includes names and topics, with no grades, IDs or private reasons. Check the text before copying it.
+- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. The queue search is local to the current view and accepts unaccented names. Press Enter in search to focus the selected match. **All students** includes unflagged records.
+- In the list use ↑, ↓, Home or End. Tab to the review button, then the recipient tabs. Change recipients with ← or → and Tab to edit the draft. Escape closes dialogs. Keyboard navigation and the reduced-motion setting skip transitions.
+- Both review marks and edits clear on reload. Copying a draft never marks a case reviewed or sends a message.
 
 ## Run locally
 
@@ -40,7 +46,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks four desktop sizes and runs axe on the three views and criteria dialog. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks four desktop sizes and runs axe on all three views and three dialogs. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
@@ -75,6 +81,10 @@ The app imports [the original course.json](data/course.json) directly. The data 
 | Future and absent rows | A3 is due Nov 1. Early submissions can await grading. Remaining future work is not yet due. An eligible past item with no row is unknown, never inferred missing. |
 
 An explicit missing mark is evidence about the platform record. It cannot confirm the cause or rule out arrangements outside the export. An excuse overrides a gap, and received work takes precedence over a stale missing attempt. Practice, last visits and partial-week activity have no effect on priority. Course timestamps use a common local calendar. The browser’s clock and time zone cannot move the window.
+
+## Interface
+
+The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The sidebar keeps lab groups and grading in reach while the selected record stays visible beside the queue. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
 
 ## Scope and open questions
 
