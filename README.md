@@ -9,14 +9,14 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 ## Try it in a minute
 
 1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Four items are marked missing, including the Oct 21 midterm. The last visit was Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
-2. Select **Week 8 of 14** on the illustrated course card, then **Group 2** under Lab sessions. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
+2. Select **Week 8 of 14** in the sidebar, then **Group 2** under Lab sessions. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
 3. Switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
 4. Choose **Review & next**. Refresh. Group 2 has one review complete. Open **Edited drafts** to return to Lea’s note.
 5. In **Needs grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
 
 ## Course schedule
 
-Select the course illustration or choose **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
+Select **Data Analysis 1** in the sidebar or choose **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
 
 The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times and the standard deadlines in the export. It assumes each lab meets every week. There is no separate holiday or cancellation calendar. Student records show individual extensions. Browsing another week leaves the review window fixed at Oct 28.
 
@@ -24,7 +24,7 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 - **Review & next** marks the current case reviewed and advances to the next unreviewed match, wrapping once. It leaves priority and evidence intact. Use **Undo** immediately or **Reopen** on any reviewed student. Filter to **Unreviewed** to see the remaining work. Progress covers the selected lab group across all priorities.
 - **Create TA brief** prepares one editable note for a group’s assigned TA. The default group follows the active filter or selected student. Choose High only or High and Review. This covers the entire chosen group, including reviewed cases, regardless of name search. Drafts stay separate by group and priority scope. The template includes names and topics, with no grades, IDs or private reasons. Check the text before copying it.
-- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. The queue search is local to the current view and accepts unaccented names. Press Enter in search to focus the selected match. **All students** includes unflagged records.
+- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. The queue search is local to the current view and accepts unaccented names and student IDs. To distinguish both students named Ana Jovanović, search for S001 or S017 in **All students** or **Quick actions**. Press Enter in search to focus the selected match. **All students** includes unflagged records.
 - In the list use ↑, ↓, Home or End. Tab to the review button, then the recipient tabs. Change recipients with ← or → and Tab to edit the draft. Escape closes dialogs. Keyboard navigation and the reduced-motion setting skip transitions.
 - Copying a draft never marks a case reviewed or sends a message.
 
@@ -105,7 +105,7 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 ## Interface
 
-The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The illustrated course card opens the timetable. Each fictional student has a matching portrait in the roster and record. A checkmark on the portrait indicates a completed review. The [campus](src/Campus.tsx) and [portraits](src/Portrait.tsx) are original SVG illustrations. The characters are decorative and their appearance is independent of student performance. Coursework rows pair each type with a distinct icon and give the result in text. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
+The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The [faculty portal](src/Institution.tsx) uses an original crest for the fictional Kestrel Polytechnic, a navy course sidebar, serif display type and a shared reading area. The sidebar shows the current week and opens the term schedule. Initials match the roster and record, with a checkmark for completed reviews. IDs in the directory, record and quick search distinguish students with the same name. The generated templates omit those IDs. Coursework rows pair each type with a distinct icon and give the result in text. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
 
 ## Scope and open questions
 

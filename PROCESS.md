@@ -8,7 +8,7 @@
 
 ## Prompt record
 
-The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Three further prompts are recorded in full under their respective iterations.
+The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Four further design prompts are recorded in full under their respective iterations.
 
 > Use a ranked student queue with priority, name, group, and a short evidence summary. Provide an All groups / Group 1 / Group 2 filter. A detail panel shows the selected student's dated evidence, what is unknown or pending, and a concrete next action. Keep the selected student visible and the interaction keyboard-accessible. If filtering removes the selection, select the next valid row or show an honest empty state.
 
@@ -107,3 +107,19 @@ The fourth request was
 - Codex ran `npm test` (14 passed) and `npm run build`. A clean archive of 8db7da6 with `npm ci --offline --no-audit --no-fund` passed the same tests and produced an identical build. All 26 Playwright checks passed locally, including term boundaries, course deadlines and keyboard access. The standalone file passed save, refresh, assistance, undo and reset checks in offline Chromium.
 - The [Pages deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50132989879) succeeded. All 26 checks passed again on the public URL using `DEMO_URL` and `npm run test:browser` in fresh signed-out Chromium sessions. No browser console errors or uncaught exceptions were observed.
 - This iteration took about 12 minutes, roughly 18:51 to 19:03 UTC. The four agent sessions total about 113 minutes of elapsed time, including the original clock gap and excluding intervals between requests. The candidate’s own time is unknown.
+
+
+## University faculty portal · Dec 17, 2026
+
+The fifth design prompt was
+
+> it should university theme not school
+
+The requester then wrote “continue”.
+
+- Codex had interpreted the education theme too broadly. The campus cartoon and illustrated faces made the workspace read as a school product. The requester clarified the university audience. Codex drew a crest for the fictional Kestrel Polytechnic, paired a serif heading with Geist controls and combined the roster and coursework in one reading area. The sidebar retains the course’s actual lab names and term.
+- Initials alone are ambiguous. Two people named Ana Jovanović share the same initials. Codex made student IDs searchable, exposed them in the faculty directory and quick search and added a Playwright test that opens both records and checks their TA assignments. Suggested drafts still omit IDs.
+- Codex used the frontend design skill, the existing React and shadcn/ui components, SVG and CSS. Chromium screenshots and measurements covered five desktop sizes. A separate upgrade test loaded the previous build with a reviewed Group 2 case and an edited TA draft, then loaded the new interface in the same isolated browser profile. The group, progress and text survived. The course export, ranking, draft assistant and storage code are unchanged.
+- Codex ran `npm test` with 14 passing tests and `npm run build`. In a clean archive of 3d6ee2a, `npm ci --offline --no-audit --no-fund` followed by those commands produced the same test results and byte-for-byte identical production output. All 27 Playwright tests passed on the production preview. The separate standalone HTML opened in Chromium with networking disabled and passed the edit, review, refresh, assistant, undo and reset checks.
+- The [Pages deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50144332793) succeeded. Using `DEMO_URL` and `npm run test:browser`, all 27 checks passed again in fresh signed-out Chromium sessions on the live URL with no console errors or uncaught exceptions. The 1440×900 live screenshot matched the local capture.
+- The first and last clock checks for this iteration were about 19:05 and 20:00 UTC. The clock advanced about 48 minutes across the continuation. This interval is included in the 55 minutes elapsed for this iteration and cannot be attributed to focused work. The five agent sessions total about 168 minutes of elapsed time, including both clock gaps. Candidate time remains unknown.
