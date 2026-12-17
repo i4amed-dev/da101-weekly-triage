@@ -8,7 +8,7 @@
 
 ## Prompt record
 
-The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Two further prompts are recorded in full under their respective iterations.
+The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Three further prompts are recorded in full under their respective iterations.
 
 > Use a ranked student queue with priority, name, group, and a short evidence summary. Provide an All groups / Group 1 / Group 2 filter. A detail panel shows the selected student's dated evidence, what is unknown or pending, and a concrete next action. Keep the selected student visible and the interaction keyboard-accessible. If filtering removes the selection, select the next valid row or show an honest empty state.
 
@@ -92,3 +92,18 @@ The third request was
 - All 24 Playwright checks passed on the production preview and again in fresh signed-out Chromium contexts on the [deployed site](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50129657451). The runs used `npm run test:browser` with CHROMIUM_PATH and, for Pages, DEMO_URL. They covered six dialogs, keyboard focus, reduced motion, clipboard success and failure, storage errors, cross-tab updates and reset. No console errors or uncaught exceptions were observed.
 - Codex opened the single-file HTML in a fresh Chromium context with networking disabled. Edit, review, reload, assistant preview, apply, undo and reset worked without remote requests. Local file storage may vary across browsers. Safari, Firefox, a screen reader and teacher usability sessions remain untested.
 - This session ran from approximately 18:30 to 18:46 UTC, about 16 minutes. Across the three requests the elapsed agent sessions total about 101 minutes including the original clock gap. Gaps between requests are excluded. Candidate time remains unknown.
+
+## Education redesign · Dec 17, 2026
+
+The fourth request was
+
+> use edtech and education theme and ui direction. so redesign it
+
+- Codex used the frontend design skill and drew original SVG illustrations in React for the campus, open-book mark and fictional portraits. The roster and selected record share a portrait, with a small check for a completed review. Course and student information remain visible alongside each other. The visual update uses the existing shadcn/ui components, Geist and CSS.
+- Codex chose to make the course illustration open a working schedule. The layout puts both recurring labs and the standard coursework deadlines in the same week. A lab leads directly to its follow-ups. The timetable uses the term start and recurring weekday and time in the export and assumes no holiday cancellations. Changing calendar weeks leaves the Oct 28 ranking and review window intact.
+- Codex’s initial custom labels omitted parts of the visible lab times and course title. The axe scan flagged the mismatches. Codex switched to the controls’ visible text and added visually hidden action descriptions. A visual check for a long student name initially failed because the script had left Group 2 selected. Codex cleared the group filter before checking the full roster.
+- Chromium measurements also caught a few pixels of sidebar overflow at intermediate heights and on a short laptop. Codex adjusted the vertical spacing and added assertions that the sidebar fits and Reset demo remains visible. The default sidebar, queue, record and draft fit at all five inspected sizes.
+- The data, triage rules, storage module and draft assistant are unchanged. In an isolated local Chromium profile, Codex selected Group 2, edited Lea’s TA note and marked her reviewed on the previous build. Reloading the new build preserved the filter, review mark and edit.
+- Codex ran `npm test` (14 passed) and `npm run build`. A clean archive of 8db7da6 with `npm ci --offline --no-audit --no-fund` passed the same tests and produced an identical build. All 26 Playwright checks passed locally, including term boundaries, course deadlines and keyboard access. The standalone file passed save, refresh, assistance, undo and reset checks in offline Chromium.
+- The [Pages deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50132989879) succeeded. All 26 checks passed again on the public URL using `DEMO_URL` and `npm run test:browser` in fresh signed-out Chromium sessions. No browser console errors or uncaught exceptions were observed.
+- This iteration took about 12 minutes, roughly 18:51 to 19:03 UTC. The four agent sessions total about 113 minutes of elapsed time, including the original clock gap and excluding intervals between requests. The candidate’s own time is unknown.
