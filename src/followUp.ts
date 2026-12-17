@@ -19,7 +19,8 @@ export function suggestion(c: Case, ta: boolean) {
   const examLow = c.lowMidterm != null
   const item = c.missing[0] && shortTitle(c.missing[0].item.title)
   const topic = examGap || examLow ? 'the midterm' : item
-  const meeting = c.group.id === 'G2' ? 'after Thursday’s lab' : 'this week'
+  // The snapshot is Wednesday. Only Thursday's lab is still ahead this week.
+  const meeting = c.group.lab.startsWith('Thursdays') ? 'after Thursday’s lab' : 'this week'
   if (ta) {
     return {
       action: `Ask ${firstName(c.group.ta)} to check in privately ${meeting} and suggest one next step.`,
@@ -28,18 +29,18 @@ export function suggestion(c: Case, ta: boolean) {
   }
   if (examGap) {
     return {
-      action: 'Check the midterm record today, then offer a time to catch up this week.',
-      draft: `Hi ${name}, I can’t see a DA101 midterm submission on my side. Could you let me know if I’m missing anything? I’d be happy to meet this week to plan the next steps.\n\nMila`,
+      action: 'Check for a make-up arrangement today. Offer to meet before Assignment 3 is due.',
+      draft: `Hi ${name}, I can’t see a DA101 midterm submission. Does that match your record? Could we meet this week to plan for Assignment 3?\n\nMila`,
     }
   }
   if (examLow) {
     return {
       action: `Offer office hours to review the midterm${item ? ' and check the ' + item + ' record' : ''}.`,
-      draft: `Hi ${name}, would you like to go over the DA101 midterm together in office hours this week?${item ? ' We could also check what’s showing for ' + item + '.' : ''} Let me know what would help most.\n\nMila`,
+      draft: `Hi ${name}, would you like to review the DA101 midterm in office hours this week?${item ? ' We can also check the record for ' + item + '.' : ''}\n\nMila`,
     }
   }
   return {
     action: `Check the ${item} record and offer a quick review of the topic before the next quiz.`,
-    draft: `Hi ${name}, could you check whether ${item} shows up for you in DA101? I can’t see it on my side. Would it help to go over the topic together this week?\n\nMila`,
+    draft: `Hi ${name}, I can’t see ${item} on my side in DA101. Does that match your record? Would it help to review the topic together this week?\n\nMila`,
   }
 }

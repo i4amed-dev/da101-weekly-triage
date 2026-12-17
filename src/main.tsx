@@ -58,12 +58,12 @@ function Criteria() {
         <h3>High</h3>
         <p>A missing midterm, two or more items marked missing, or a midterm below {midtermThreshold}% alongside a missing item.</p>
         <h3>Review</h3>
-        <p>One other missing item or a midterm below {midtermThreshold}% alone. This threshold helps prioritize support. The course pass mark applies to the overall grade.</p>
+        <p>One other missing item or a midterm below {midtermThreshold}% alone. We use {midtermThreshold}% as a triage threshold. The course pass mark applies only to the overall grade.</p>
         <h3>Order within a priority</h3>
         <p>Missing midterm first, then more missing items, lower midterm results below {midtermThreshold}%, more recent gaps and finally student ID.</p>
         <h3>What stays out</h3>
         <p>We checked {roster.length} active students out of {data.students.length}. We skip withdrawals, practice, pre-enrollment deadlines and excused work. Only explicit missing marks count. A missing mark doesn’t tell us why.</p>
-        <p>Work awaiting a grade goes to Needs grading. Activity is context only. Week {data.current_week} is still in progress.</p>
+        <p>Work awaiting a grade goes to Needs grading. Each quiz shows its best graded attempt. The lowest quiz drops only in the course grade. Activity is context only. Week {data.current_week} is still in progress.</p>
       </div>
     </dialog>
   </>
@@ -107,7 +107,7 @@ function QueueRow({ entry, current, choose, move }: {
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (current) ref.current?.scrollIntoView({ block: 'nearest' })
-  }, [current, entry])
+  }, [current, entry.person, entry.evidence])
   const { person, evidence } = entry
   return <li>
     <button className="student" ref={ref} aria-pressed={current} tabIndex={current ? 0 : -1}
@@ -157,7 +157,10 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
     <Icon name={category === 'quiz' || category === 'exam' ? category : 'assignment'} size={17}/>
     <div>{e.item.title.replace(' - ', ' · ')}{detail && <small>{detail}</small>}</div>
     <span className="work-date" title={stamp(e.due)}>Due {date(e.due)}</span>
-    <span className={'state ' + (low ? 'low' : e.state)}>{workStatus(e)}</span>
+    <span className={'state ' + (low ? 'low' : e.state)}>
+      {graded && <span className="sr-only">Graded </span>}
+      {low && 'Low · '}{workStatus(e)}
+    </span>
   </li>
 }
 
@@ -228,7 +231,7 @@ function Detail({ entry, mode, edits, save }: {
         <div className="profile-name">
           <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c}/>}
         </div>
-        <div className="meta"><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>{c.group.lab}</span></div>
+        <div className="meta"><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab}</span></div>
       </div>
     </header>
     <div className="detail-body">
@@ -247,7 +250,7 @@ function Detail({ entry, mode, edits, save }: {
         {!evidence && <div className="context">
           <Icon name="clock" size={16}/>
           <span>Last active {stamp(activeAt)}. {pending ? pending + ' awaits grading.'
-            : c.missing.length ? 'The record doesn’t say why work is missing.' : ''}</span>
+            : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
         </div>}
       </section>
       {c.priority && !evidence && <FollowUp person={c} edits={edits} save={save}/>}
