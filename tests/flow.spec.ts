@@ -78,13 +78,13 @@ test('clipboard rejection offers manual selection and never reports success', as
 test('keyboard-only route includes criteria, queue selection, evidence and composer', async ({ page }) => {
   const press = (key: string) => page.keyboard.press(key)
   const rules = page.getByRole('button', { name: 'How priority works' })
-  for (let i = 0; i < 9; i++) await press('Tab')
+  for (let i = 0; i < 4; i++) await press('Tab')
   await expect(rules).toBeFocused()
   await press('Enter')
   await expect(page.getByRole('dialog')).toContainText('triage threshold')
   await press('Escape')
   await expect(rules).toBeFocused()
-  for (let i = 0; i < 6; i++) await press('Tab')
+  for (let i = 0; i < 12; i++) await press('Tab')
   const selected = page.locator('ol button[aria-pressed=true]')
   await expect(selected).toBeFocused()
   await press('ArrowDown')
@@ -152,14 +152,19 @@ test('roster exposes exceptions, without medical or family notes', async ({ page
   await expect.poll(() => record.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
 })
 
-for (const [width, height] of [[1280, 720], [1366, 768], [1280, 850], [1440, 900]]) {
+for (const [width, height] of [[1280, 720], [1280, 741], [1366, 768], [1280, 850], [1440, 900], [1440, 1000]]) {
   test(`all seven cases and their default copy buttons fit at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const rows = page.locator('ol button')
     await expect(rows).toHaveCount(7)
     await page.evaluate(() => document.fonts.ready)
-    expect(await page.getByRole('complementary').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
+    expect(await page.getByRole('banner').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
     await expect(page.getByRole('button',{name:'Reset demo'})).toBeInViewport({ratio:1})
+    const record = page.getByRole('region',{name:'Student record'})
+    for (const recipient of ['TA', 'Student']) {
+      await page.getByRole('tab',{ name:recipient, exact:true }).click()
+      expect(await record.evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
+    }
     for (const row of await rows.all()) {
       await expect(row).toBeInViewport({ ratio: 0.99 })
       await row.click()
@@ -531,9 +536,9 @@ test('week navigation respects term bounds and leaves work in place', async ({pa
 })
 
 test('faculty directory separates identical names and supports ID lookup without adding IDs to drafts', async ({page}) => {
-  const sidebar = page.getByRole('complementary')
-  await expect(sidebar).toContainText('Kestrel Polytechnic')
-  await expect(sidebar).toContainText('Faculty portal')
+  const banner = page.getByRole('banner')
+  await expect(banner).toContainText('Kestrel Polytechnic')
+  await expect(banner).toContainText('Faculty portal')
   await expect(page.getByRole('article')).toContainText('S010')
   await expect(page.getByLabel('Follow-up draft')).not.toHaveValue(/S010/)
   await page.getByRole('button',{name:/All students 31/}).click()
@@ -552,4 +557,18 @@ test('faculty directory separates identical names and supports ID lookup without
   await page.keyboard.press('Enter')
   await expect(page.getByRole('article')).toContainText('S001')
   await expect(page.getByRole('article')).toContainText('TA Petar Simić')
+})
+
+test('slash focuses student lookup and stays literal when editing a message', async ({ page }) => {
+  await page.keyboard.press('/')
+  const search = page.getByLabel('Search students')
+  await expect(search).toBeFocused()
+  await page.keyboard.type('s015')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('ol button[aria-pressed=true]')).toContainText('Ivan Sokolov')
+  await expect(page.locator('ol button[aria-pressed=true]')).toBeFocused()
+  const field = page.getByLabel('Follow-up draft')
+  await field.fill('Thursday')
+  await page.keyboard.type('/Friday')
+  await expect(field).toHaveValue('Thursday/Friday')
 })
