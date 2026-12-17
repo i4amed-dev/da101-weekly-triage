@@ -1,4 +1,4 @@
-import { CheckCheck, CircleMinus, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap,  Undo2, UserRound } from 'lucide-react'
+import { ArrowRight, CircleMinus, Clock3, GraduationCap, Undo2, UserRound, Flag, CircleDot } from 'lucide-react'
 import { Initials } from './Initials.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ export function Priority({ person }: { person: Case }) {
   const level = person.priority
   if (!level) return null
   return <Badge className={'priority ' + level}>
-    <i aria-hidden/>{level}
+    {level === 'High' ? <Flag aria-hidden fill="currentColor"/> : <CircleDot aria-hidden/>}{level}
   </Badge>
 }
 
@@ -66,10 +66,8 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
     full && category === 'quiz' && graded && 'Best graded attempt',
     !e.item.counts_toward_grade && 'Practice only',
   ].filter(Boolean).join(' · ')
-  const Symbol = category === 'quiz' ? CircleHelp : category === 'exam' ? ClipboardList : FileText
   const [title, subtitle] = e.item.title.split(' - ')
   return <li className="work">
-    <span className={"work-icon " + category}><Symbol aria-hidden/></span>
     <div>{title}{subtitle && <span> · {subtitle}</span>}{detail && <small>{detail}</small>}</div>
     <span className="work-date" title={stamp(e.due)}>Due {date(e.due)}</span>
     <span className={'state ' + (low ? 'low' : e.state)}>
@@ -95,8 +93,8 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
         </div>
         <div className="meta"><b>{c.student.id}</b><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span></div>
       </div>
-      {mode === 'Follow-up' && <Button variant="outline" className="review-button"
-        onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : <><CheckCheck/> Review &amp; next</>}</Button>}
+      {mode === 'Follow-up' && <Button variant="outline" className="review-button" data-done={done}
+        onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : <>Review &amp; next <ArrowRight/></>}</Button>}
     </header>
     <div className="detail-body" tabIndex={mode === 'All students' ? 0 : undefined}
       role="region" aria-label="Student record">

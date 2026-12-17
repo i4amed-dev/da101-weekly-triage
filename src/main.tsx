@@ -1,90 +1,22 @@
 import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, HardDrive, RotateCcw, NotebookPen, Check, CircleHelp, ClipboardPenLine, FileStack, ClipboardCheck, Inbox, ListFilter, Search, Users, UsersRound, X, Command } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Inbox, ListFilter, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Initials } from './Initials.tsx'
-import { Wordmark } from './Institution.tsx'
+import { CourseHeader, ReviewHeader } from './CourseHeader.tsx'
 import { Kbd } from '@/components/ui/kbd'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
 import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
 import { Priority, RecordPanel } from './Record.tsx'
-import { asOf, course, date, followUp, grading, keyOf, modes, roster, week, type Entry, type Mode } from './workspace.ts'
+import { asOf, course, date, followUp, grading, keyOf, modes, roster, type Entry, type Mode } from './workspace.ts'
 import { reason, shortTitle } from './followUp.ts'
 import type { Case } from './triage.ts'
 import { filters, useDemo, type DemoStore } from './storage.ts'
 import './style.css'
 
-const symbols = [ClipboardCheck, ClipboardPenLine, UsersRound]
-
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-const mac = /Mac|iPhone|iPad/.test(navigator.platform)
-function Sidebar({ group, mode, counts, navigate, show, editCount }: {
-  group: string, mode: Mode, counts: number[], navigate: (mode: Mode, group: string) => void, show: (overlay: Overlay) => void, editCount: number
-}) {
-  return <aside className="sidebar">
-    <Wordmark/>
-    <button className="course" onClick={() => show('schedule')} aria-haspopup="dialog">
-      <span className="sr-only">Open course schedule</span>
-      <span className="course-id">{course.code} · {course.term}</span>
-      <strong>{course.title}</strong>
-      <span className="course-track" aria-hidden="true">
-        {Array.from({length:course.weeks_in_term}, (_,i) =>
-          <i key={i} data-elapsed={i < week}/>)}
-      </span>
-      <span className="week-link"><CalendarDays/>Week {week} of {course.weeks_in_term}<ChevronRight/></span>
-    </button>
-    <nav aria-label="Queues">
-      <h2>Faculty portal</h2>
-      {modes.map((m,i) => {
-        const Symbol = symbols[i]
-        return <Button key={m} variant="ghost" aria-pressed={m === mode} onClick={() => navigate(m, group)}>
-          <Symbol/>{m} <span className="count">{counts[i]}</span>
-        </Button>
-      })}
-      <Button variant="ghost" onClick={() => show('edits')}><NotebookPen/>Edited drafts <span className="count">{editCount}</span></Button>
-    </nav>
-    <div role="group" className="groups" aria-label="Filter by group">
-      <h2>Lab groups</h2>
-      {[{id: '', name: 'All groups'}, ...course.groups].map(g => <Button key={g.id} variant="ghost"
-        aria-pressed={group === g.id} onClick={() => navigate(mode, g.id)}>
-        {g.id ? <span className={'group-dot ' + g.id}/> : <Users/>}{g.name}
-        {'lab' in g && <span className="lab-time">{g.lab.slice(0,3)} {g.lab.slice(-5)}</span>}
-        {!g.id && g.id === group && <Check className="ml-auto"/>}
-      </Button>)}
-    </div>
-    <div className="utilities">
-      <Button variant="ghost" onClick={() => show('rules')}><CircleHelp/>How priority works</Button>
-      <Button variant="ghost" onClick={() => show('reset')}><RotateCcw/>Reset demo</Button>
-    </div>
-    <div className="teacher">
-      <Initials name={course.teacher.name}/>
-      <div>{course.teacher.name}<span>{course.teacher.role.split(',')[0]}</span></div>
-    </div>
-  </aside>
-}
-
-function Topbar({ open, status }: { open: (overlay: Overlay) => void, status: DemoStore['status'] }) {
-  const labels = {
-    local: 'Saved locally',
-    temporary: 'Storage unavailable. Changes last until refresh.',
-    invalid: 'Saved data unreadable. Reset demo to resume saving.',
-    'reset-failed': 'Reset this tab only. Browser storage blocked.',
-  }
-  return <header className="topbar">
-    <div><h1>Weekly Triage</h1>
-      <time dateTime={asOf}><CalendarDays aria-hidden/>{date(asOf, true)} · {asOf.slice(11)} course time</time>
-    </div>
-    <span className="save-state" role="status" data-local={status === 'local'}>
-      <HardDrive/>{labels[status]}
-    </span>
-    <Button variant="outline" onClick={() => open('actions')} aria-keyshortcuts="Meta+k Control+k">
-      <Command/>Quick actions<Kbd>{mac ? '⌘ K' : 'Ctrl K'}</Kbd>
-    </Button>
-    <Button className="create" onClick={() => open('brief')}><FileStack/>Create TA brief</Button>
-  </header>
-}
 
 function Queue({ entries, current, choose, reviewed, list, showID }: {
   entries: Entry[], current?: Entry, showID: boolean, choose: (key: string) => void,
@@ -171,6 +103,7 @@ function Workspace({demo}: { demo: DemoStore }) {
   const [query, setQuery] = useState('')
   const [last, setLast] = useState<Case>()
   const list = useRef<HTMLOListElement>(null)
+  const search = useRef<HTMLInputElement>(null)
   const match = (c: Case) => !group || c.group.id === group
   const queues: Record<Mode, Entry[]> = {
     'Follow-up': followUp.filter(match).map(person => ({ person })),
@@ -236,6 +169,13 @@ function Workspace({demo}: { demo: DemoStore }) {
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
       document.documentElement.dataset.input = 'keyboard'
+      if (event.key === '/' && !event.altKey && !event.ctrlKey && !event.metaKey &&
+          !activeDialog.current && !document.querySelector('[role="dialog"],[role="listbox"]') &&
+          !(event.target instanceof Element && event.target.closest('input,textarea,[contenteditable]'))) {
+        event.preventDefault()
+        search.current?.select()
+        return
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         if (document.querySelector('.assistant-dialog')) return
@@ -253,13 +193,23 @@ function Workspace({demo}: { demo: DemoStore }) {
 
   return <TooltipProvider delayDuration={400}>
     <div className="desk">
-      <Sidebar {...{group, mode, navigate, show, editCount}} counts={modes.map(m => queues[m].length)}/>
-      <Topbar open={show} status={demo.status}/>
-      <main className="workspace">
-        <section className="queue" aria-label="Student queue">
-          <div className="queue-top">
-            <div className="section-head">
-              <h2>{mode} <span className="count">{entries.length}</span></h2>
+      <CourseHeader show={show} status={demo.status}/>
+      <main className="wrap stage">
+        <ReviewHeader {...{group, mode, navigate, show, editCount, completed}} counts={modes.map(m => queues[m].length)} total={visible.length}/>
+        <div className="workspace">
+          <section className="queue" aria-label="Student queue">
+            <div className="queue-top">
+              <div className="search">
+                <Search aria-hidden/>
+                <Input ref={search} aria-keyshortcuts="/" value={query} aria-label="Search students" placeholder="Search students by name or ID"
+                  onChange={e => { setQuery(e.target.value); setLast(undefined) }}
+                  onKeyDown={e => {
+                    if (e.key === 'Escape') setQuery('')
+                    if (e.key === 'Enter') list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
+                  }}/>
+                {!query && <Kbd aria-hidden>/</Kbd>}
+                {query && <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={() => setQuery('')}><X/></Button>}
+              </div>
               {mode === 'Follow-up' && <Select value={filter} onValueChange={f => { update({}, {filter:f, recipient:'student'}); setLast(undefined) }}>
                 <SelectTrigger size="sm" className="filter" aria-label="Filter by priority or review status">
                   <ListFilter/>{filter}
@@ -267,34 +217,20 @@ function Workspace({demo}: { demo: DemoStore }) {
                 <SelectContent position="popper" align="end">{filters.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
               </Select>}
             </div>
-            <div className="search">
-              <Search aria-hidden/>
-              <Input value={query} aria-label="Search students" placeholder="Search by name or student ID…"
-                onChange={e => { setQuery(e.target.value); setLast(undefined) }}
-                onKeyDown={e => {
-                  if (e.key === 'Escape') setQuery('')
-                  if (e.key === 'Enter') list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
-                }}/>
-              {query && <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={() => setQuery('')}><X/></Button>}
-            </div>
-          </div>
-          <Queue showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
-          <footer id="queue-help">
-            {mode === 'Follow-up' && <div className="progress">
-              <div className="track"><i style={{ transform: `scaleX(${completed / (visible.length || 1)})` }}/></div>
-              <span>{completed} of {visible.length} reviewed</span>
-            </div>}
-            {resetNotice && !last && demo.status !== 'reset-failed' ? <div className="undo" role="status">Demo reset</div> : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
-              <Check/> {last.student.name} reviewed
-              <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
-            </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Move through queue</div>}
-          </footer>
-        </section>
-        <span role="status" className="sr-only">{entries.length} results. {current?.person.student.name}</span>
-        {current ? <RecordPanel key={mode + keyOf(current)} entry={current} recipient={recipient} setRecipient={type => choose(keyOf(current), type)}
-          {...{mode, reviewed, toggle, ...drafts}}/>
-          : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
-            <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
+            <Queue showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
+            <footer id="queue-help">
+              {resetNotice && !last && demo.status !== 'reset-failed' ? <div className="undo" role="status">Demo reset</div> : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
+                <Check/> {last.student.name} reviewed
+                <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
+              </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Navigate{(filter !== filters[0] || query) && <span className="match-count">{entries.length} {entries.length === 1 ? 'result' : 'results'}</span>}</div>}
+            </footer>
+          </section>
+          <span role="status" className="sr-only">{entries.length} results. {current?.person.student.name}</span>
+          {current ? <RecordPanel key={mode + keyOf(current)} entry={current} recipient={recipient} setRecipient={type => choose(keyOf(current), type)}
+            {...{mode, reviewed, toggle, ...drafts}}/>
+            : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
+              <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
+        </div>
       </main>
     </div>
     <Schedule open={overlay === 'schedule'} change={show} restore={restore} openGroup={id => {
