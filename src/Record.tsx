@@ -1,24 +1,17 @@
-import { Check, CheckCheck, ChevronsUp, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap, Mail, Minus, Undo2, UserRound } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { CheckCheck, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap,  Undo2, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Composer } from './Composer.tsx'
 import { reason, shortTitle, suggestion } from './followUp.ts'
 import { midtermThreshold, type Case, type Evidence } from './triage.ts'
-import { asOf, date, initials, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
-
-export function Portrait({ person, reviewed = false }: { person: Case, reviewed?: boolean }) {
-  return <Avatar aria-hidden className={'portrait tone-' + Number(person.student.id.slice(1)) % 7} data-reviewed={reviewed}>
-    <AvatarFallback><span>{initials(person.student.name)}</span><Check/></AvatarFallback>
-  </Avatar>
-}
+import { asOf, date, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
 
 export function Priority({ person }: { person: Case }) {
   const level = person.priority
   if (!level) return null
   return <Badge className={'priority ' + level}>
-    {level === 'High' ? <ChevronsUp/> : <Minus/>}{level}
+    <i aria-hidden/>{level}
   </Badge>
 }
 
@@ -26,7 +19,7 @@ type Recipient = { recipient: string, setRecipient: (value: string) => void }
 function FollowUp({ person, recipient, setRecipient, ...drafts }: { person: Case } & Edits & Recipient) {
   return <Tabs value={recipient} onValueChange={setRecipient} className="follow">
     <div className="section-head">
-      <h3><Mail/>Suggested follow-up</h3>
+      <h3>Suggested follow-up</h3>
       <TabsList aria-label="Draft recipient" data-recipient={recipient}>
         <TabsTrigger value="student"><UserRound/>Student</TabsTrigger>
         <TabsTrigger value="ta"><GraduationCap/>TA</TabsTrigger>
@@ -42,7 +35,7 @@ function FollowUp({ person, recipient, setRecipient, ...drafts }: { person: Case
           <div className="to-line">To <strong>{ta ? person.group.ta : person.student.name}</strong>
             {ta && <span>Teaching assistant</span>}
           </div>
-          <Composer id={id} original={suggested.draft} {...drafts}/>
+          <Composer coach={{ person, ta }} id={id} original={suggested.draft} {...drafts}/>
         </div>
       </TabsContent>
     })}
@@ -93,7 +86,6 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
   const done = reviewed.has(c.student.id)
   return <article className="detail" aria-labelledby="student-name">
     <header className="profile">
-      <Portrait person={c}/>
       <div>
         <div className="profile-name">
           <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c}/>}

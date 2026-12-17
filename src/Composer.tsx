@@ -1,18 +1,22 @@
 import { useRef, useState } from 'react'
-import { Check, Copy, LockKeyhole, RotateCcw } from 'lucide-react'
+import { Check, Copy, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Assistant } from './Assistant.tsx'
+import type { Case } from './triage.ts'
 import type { Edits } from './workspace.ts'
 
-export function Composer({ original, label = 'Follow-up draft', id, edits, save, brief = false }:
-  Edits & { original: string, label?: string, id: string, brief?: boolean }) {
+export function Composer({ original, label = 'Follow-up draft', id, edits, save, coach, brief = false }:
+  Edits & { original: string, label?: string, id: string, brief?: boolean, coach?: {person: Case, ta: boolean} }) {
   const field = useRef<HTMLTextAreaElement>(null)
   const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
+  const [undo, setUndo] = useState<string>()
   const version = useRef(0)
   const value = edits[id] ?? original
   const edit = (next: string) => {
     version.current++
+    setUndo(undefined)
     setStatus('idle')
     save(id, next)
   }
@@ -38,11 +42,15 @@ export function Composer({ original, label = 'Follow-up draft', id, edits, save,
           : status === 'copied' ? <><Check/> Copied to clipboard. Nothing sent.</>
           : <><LockKeyhole/> Editable draft · Nothing sent</>}
       </span>
-      {value !== original && <Tooltip>
+      {undo !== undefined ? <Button variant="ghost" size="sm" onClick={() => {
+        edit(undo)
+        field.current?.focus()
+      }}><Undo2/>Undo rewrite</Button> : value !== original && <Tooltip>
         <TooltipTrigger asChild><Button aria-label="Reset draft" variant="ghost" size="icon-sm"
           onClick={() => { edit(original); field.current?.focus() }}><RotateCcw/></Button></TooltipTrigger>
         <TooltipContent>Reset draft</TooltipContent>
       </Tooltip>}
+      {coach && <Assistant {...coach} value={value} apply={text => { edit(text); setUndo(value) }}/>}
       <Button className="copy" onClick={copy} disabled={!value.trim() || status === 'copying'}>
         <span className="symbol"><Copy/><Check/></span>
         {status === 'copied' ? 'Copied' : status === 'copying' ? 'Copying…' : brief ? 'Copy brief' : 'Copy draft'}

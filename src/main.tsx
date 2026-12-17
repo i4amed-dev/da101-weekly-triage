@@ -236,6 +236,7 @@ function Workspace({demo}: { demo: DemoStore }) {
       document.documentElement.dataset.input = 'keyboard'
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        if (document.querySelector('.assistant-dialog')) return
         show(activeDialog.current === 'actions' ? null : activeDialog.current || 'actions')
       }
     }
