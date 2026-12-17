@@ -1,0 +1,194 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: #1b2038;
+  background: #f5f6fa;
+  --muted: #606980;
+  --ink: #1b2038;
+  --line: #e3e5ee;
+  --accent: #5043cf;
+  --pale: #f0efff;
+  --red: #b1253a;
+  --amber: #985004;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, ul, ol { margin: 0 }
+button, select, textarea { font: inherit; color: inherit; padding: 0; border: none; background: none }
+button, select { cursor: pointer }
+button { transition: background-color 120ms, color 120ms }
+button:disabled { opacity: .6; cursor: default }
+:focus-visible { outline: 3px solid #5344e5; outline-offset: 3px }
+button, .link, .badge, .controls, .brand, .teacher, .brand-bar, .title, .snapshot, .section-head,
+.profile, .profile-name, .meta, .identity, .queue footer, .draft-actions, .rules header, h3, .context, .titlebar {
+  display: flex;
+  align-items: center;
+}
+svg { flex: none }
+ol, ul { padding: 0; list-style: none }
+h1, h2, h3, strong { font-weight: 650 }
+h1 { font-size: 34px; line-height: 1.17; letter-spacing: -1.1px }
+h2 { font-size: 24px; letter-spacing: -.65px }
+h3 { font-size: 17px; letter-spacing: -.3px; gap: 8px }
+.wrap { width: min(1344px, 93%); margin-inline: auto }
+.masthead { background: #fff; border-bottom: 1px solid var(--line) }
+.brand-bar { height: 68px; gap: 22px }
+.brand { gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: -.56px }
+.course { padding-left: 22px; border-left: 1px solid #d8dbe5; color: #4e576e; font-size: 15px; line-height: 24px; word-spacing: 1px }
+.teacher { margin-left: auto; gap: 10px; font-size: 14px; font-weight: 550 }
+.titlebar { justify-content: space-between; padding-block: 28px 26px }
+.title { gap: 14px }
+.title span { color: var(--accent); background: #eae9fd; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 7px }
+.snapshot { color: var(--muted); gap: 7px; font-size: 14px; margin-top: 8px }
+.controls { gap: 24px; font-size: 14px }
+.link { color: #4e47b7; font-weight: 550; gap: 7px; padding-block: 8px }
+.link:hover { text-decoration: underline }
+.group-filter, .recipient { position: relative; display: inline-flex; align-items: center }
+select { appearance: none; border-radius: 9px; font-weight: 550 }
+.group-filter select {
+  background: white; padding: 0 39px; height: 42px; border: 1px solid #d9dce7;
+  box-shadow: 0 1px 2px #21244708;
+}
+select:hover { border-color: #aaa9c5; background-color: #f9f9ff }
+label svg { position: absolute; right: 13px; pointer-events: none }
+.group-filter svg:first-child { left: 13px; color: #535a72 }
+
+.workspace {
+  display: grid; grid-template-columns: minmax(485px, 43%) minmax(0, 1fr);
+  gap: 22px; height: max(526px, calc(100dvh - 218px)); padding-bottom: 1px;
+}
+.panel {
+  background: white; border-radius: 16px; border: 1px solid #dde0eb;
+  box-shadow: 0 2px 4px #23284104, 0 4px 14px #23284103;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.queue .modes { display: flex; justify-content: space-between; padding-inline: 22px; border-bottom: 1px solid var(--line) }
+.modes button {
+  justify-content: center; gap: 7px; height: 61px; font-size: 14px; font-weight: 600; color: var(--muted);
+  position: relative; outline-offset: -3px;
+}
+.modes span { border-radius: 7px; font-size: 12px; background: #f0f1f6; min-width: 22px; line-height: 21px; padding-inline: 6px }
+.modes [aria-pressed=true], .modes button:hover { color: var(--accent) }
+.modes [aria-pressed=true] span { background: #eae8ff }
+.modes [aria-pressed=true]::after {
+  content: ""; position: absolute; height: 3px; bottom: -1px; left: 0; right: 0; border-radius: 3px 3px 0 0; background: #594ddd;
+}
+.queue ol, .detail-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c6c9d6 transparent; overscroll-behavior: contain }
+.queue ol { flex: 1 }
+.student {
+  width: 100%; padding: 13px 18px 13px 21px; gap: 13px; min-height: clamp(71px, calc((100dvh - 330px)/7), 96px);
+  border-bottom: 1px solid #ebecf2; text-align: left; outline-offset: -4px;
+}
+.student:hover { background: #f8f9fc }
+.student[aria-pressed=true] { background: var(--pale); box-shadow: inset 4px 0 #5a4de1 }
+.student > svg { color: #9ba1b4 }
+.student[aria-pressed=true] > svg { color: var(--accent) }
+.avatar {
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  background: #e6e9f9; color: #37408b; font-size: 14px; font-weight: 600; letter-spacing: -.2px;
+}
+.teacher .avatar { width: 35px; height: 35px; font-size: 13px; background: #eae8ff; color: #5043bc }
+.color-0 { color: #235080; background: #deecfc }
+.color-1 { color: #135e54; background: #d7f3eb }
+.color-2 { color: #68601a; background: #f7efc8 }
+.color-3 { color: #5541b3; background: #e2dcff }
+.color-4 { color: #92441f; background: #ffe4d1 }
+.color-5 { color: #853959; background: #f9e0ed }
+.color-6 { color: #30587e; background: #deeaf5 }
+.student-copy { flex: 1 }
+.identity { column-gap: 10px; flex-wrap: wrap; line-height: 21px }
+.identity strong { font-size: 15.5px; letter-spacing: -.15px }
+.identity span { font-size: 12.5px; color: var(--muted) }
+.reason { display: block; font-size: 13.5px; color: #555e74; line-height: 19px; margin-top: 4px }
+.badge {
+  flex: none; font-size: 12.5px; line-height: 18px; font-weight: 600; border-radius: 20px;
+  gap: 4px; padding: 4px 10px 4px 8px;
+}
+.High { color: var(--red); background: #ffe7eb }
+.Review { color: var(--amber); background: #fff0d4 }
+.queue footer { padding: 0 21px; height: 48px; flex: none; justify-content: space-between; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line) }
+kbd { display: inline-block; text-align: center; font: 14px/18px inherit; width: 20px; border: 1px solid #dfe2eb; border-radius: 5px; padding: 1px 0; margin-right: 2px }
+
+.profile { flex: none; border-bottom: 1px solid var(--line); padding: 23px 28px; gap: 16px }
+.profile .avatar { width: 54px; height: 54px; font-size: 19px }
+.profile-name { gap: 12px }
+.meta { margin-top: 6px; color: var(--muted); font-size: 14px }
+.meta span + span::before { content: "·"; font-weight: bold; padding-inline: 9px; color: #9499ac }
+.detail-body { padding: 23px 28px 26px; display: flex; flex-direction: column; gap: 24px }
+.detail-body > section { flex: none }
+.section-head, .draft-actions, .rules header { justify-content: space-between; gap: 10px }
+.section-head > span { font-size: 13px; color: var(--muted) }
+.work {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 104px 105px; align-items: center; gap: 10px;
+  min-height: 43px; border-bottom: 1px solid #ebecf2; font-size: 14px; line-height: 1.35; padding: 8px 0;
+}
+.work svg { color: #6b758d }
+.work small { display: block; color: var(--muted); margin-top: 2px; font-size: 12.5px }
+.work-date, .due { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
+.state { display: flex; align-items: center; gap: 7px; justify-content: flex-end; font-size: 13.5px; font-weight: 550; color: #505a70 }
+.missing, .low { color: var(--red) }
+.missing::before { content: ""; border-radius: 50%; height: 6px; width: 6px; background: #d3475c }
+.pending { color: #5140b2 }
+.evidence ul, .record ul { margin-top: 10px }
+.context { font-size: 13.5px; line-height: 1.5; color: var(--muted); gap: 7px; margin-top: 13px }
+.next h3 svg { color: var(--accent) }
+.recipient select { color: var(--accent); font-size: 14px; padding: 5px 23px 5px 8px; field-sizing: content }
+.recipient svg { color: var(--accent); right: 2px }
+.detail-body p, .rules p { font-size: 14px; line-height: 1.5; color: #4c566d; margin-top: 6px }
+.composer { margin-top: 14px; border-radius: 12px; background: #fafaff; border: 1px solid #d9d9ed; overflow: hidden }
+.composer:focus-within { border-color: #756ad5 }
+textarea {
+  width: 100%; padding: 15px 17px 8px; font-size: 14.5px; line-height: 1.5; resize: vertical;
+  min-height: 118px; display: block; field-sizing: content;
+}
+textarea:focus-visible { outline-offset: -3px }
+.draft-actions { padding: 10px 14px 13px 17px; color: var(--muted); font-size: 13px }
+.copy {
+  flex: none; font-weight: 600; color: #fff; background: var(--accent); border-radius: 8px;
+  font-size: 14px; height: 38px; padding: 0 16px; gap: 8px; box-shadow: 0 2px 3px #3c2eb41c;
+}
+.copy:hover { background: #3a30ad }
+.grading-note { background: #f4f4ff; padding: 18px 20px; border-radius: 12px }
+.empty { justify-content: center; align-items: center; color: var(--muted) }
+dialog { border: 0; padding: 0; border-radius: 18px; color: inherit; width: min(540px, 90vw) }
+dialog::backdrop { background: #1c21494d }
+.rules { padding: 28px }
+.rules header button { background: #f0f1f6; padding: 7px; border-radius: 50% }
+.rules h3 { margin-top: 18px }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+@media (max-height: 840px) {
+  .brand-bar { height: 58px }
+  .titlebar { padding-block: 18px }
+  h1 { font-size: 30px }
+  .snapshot { margin-top: 5px }
+  .workspace { height: max(515px, calc(100dvh - 170px)) }
+  .profile { padding: 16px 23px }
+  .profile .avatar { width: 46px; height: 46px; font-size: 17px }
+  .detail-body { padding: 16px 23px 18px; gap: 16px }
+  .student { min-height: clamp(66px, calc((100dvh - 268px)/7), 83px); padding-block: 10px }
+  .modes button { height: 53px }
+  .queue footer { height: 42px }
+  .work { min-height: 36px; padding-block: 7px }
+  .evidence ul, .context { margin-top: 7px }
+  .composer { margin-top: 9px }
+  textarea { padding: 10px 14px 3px; line-height: 1.4; min-height: 98px }
+  .draft-actions { padding: 5px 10px 9px 14px }
+  .detail-body p { margin-top: 3px }
+}
+@media (max-width: 1200px) {
+  .wrap { width: 96% }
+  .workspace { gap: 14px; grid-template-columns: 445px minmax(0, 1fr) }
+  .profile, .detail-body { padding-inline: 18px }
+  .student { gap: 9px; padding-inline: 13px }
+  .work { grid-template-columns: auto minmax(0, 1fr) 85px 98px }
+  .queue .modes { padding-inline: 14px }
+}
+@media (max-width: 970px) {
+  .workspace { height: auto; grid-template-columns: minmax(0, 1fr); padding-bottom: 20px }
+  .queue { max-height: 365px }
+  .titlebar, .controls, .brand-bar, .profile-name, .meta { flex-wrap: wrap; gap: 12px }
+  .course { display: none }
+  .queue .modes { flex-wrap: wrap }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none } }
