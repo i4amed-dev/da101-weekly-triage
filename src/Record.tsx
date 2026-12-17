@@ -1,5 +1,5 @@
 import { CheckCheck, CircleMinus, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap,  Undo2, UserRound } from 'lucide-react'
-import { Portrait } from './Portrait.tsx'
+import { Initials } from './Initials.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -88,12 +88,12 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
   const done = reviewed.has(c.student.id)
   return <article className="detail" aria-labelledby="student-name">
     <header className="profile">
-      <Portrait id={c.student.id}/>
+      <Initials name={c.student.name}/>
       <div>
         <div className="profile-name">
           <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c}/>}
         </div>
-        <div className="meta">{c.group.name}<span>TA {c.group.ta}</span><span>Lab {c.group.lab}</span></div>
+        <div className="meta"><b>{c.student.id}</b><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span></div>
       </div>
       {mode === 'Follow-up' && <Button variant="outline" className="review-button"
         onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : <><CheckCheck/> Review &amp; next</>}</Button>}

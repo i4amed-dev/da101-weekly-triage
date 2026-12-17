@@ -1,10 +1,10 @@
 import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, HardDrive, RotateCcw, NotebookPen, Check, CircleHelp, ClipboardPenLine, FileStack, MessagesSquare, Inbox, ListFilter, Search, Users, UsersRound, X, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, HardDrive, RotateCcw, NotebookPen, Check, CircleHelp, ClipboardPenLine, FileStack, ClipboardCheck, Inbox, ListFilter, Search, Users, UsersRound, X, Command } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Portrait } from './Portrait.tsx'
-import { BookMark, Campus } from './Campus.tsx'
+import { Initials } from './Initials.tsx'
+import { Wordmark } from './Institution.tsx'
 import { Kbd } from '@/components/ui/kbd'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
@@ -16,7 +16,7 @@ import type { Case } from './triage.ts'
 import { filters, useDemo, type DemoStore } from './storage.ts'
 import './style.css'
 
-const symbols = [MessagesSquare, ClipboardPenLine, UsersRound]
+const symbols = [ClipboardCheck, ClipboardPenLine, UsersRound]
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const mac = /Mac|iPhone|iPad/.test(navigator.platform)
@@ -24,16 +24,19 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
   group: string, mode: Mode, counts: number[], navigate: (mode: Mode, group: string) => void, show: (overlay: Overlay) => void, editCount: number
 }) {
   return <aside className="sidebar">
-    <div className="brand"><BookMark/>Kestrel</div>
+    <Wordmark/>
     <button className="course" onClick={() => show('schedule')} aria-haspopup="dialog">
       <span className="sr-only">Open course schedule</span>
       <span className="course-id">{course.code} · {course.term}</span>
       <strong>{course.title}</strong>
-      <Campus/>
+      <span className="course-track" aria-hidden="true">
+        {Array.from({length:course.weeks_in_term}, (_,i) =>
+          <i key={i} data-elapsed={i < week}/>)}
+      </span>
       <span className="week-link"><CalendarDays/>Week {week} of {course.weeks_in_term}<ChevronRight/></span>
     </button>
     <nav aria-label="Queues">
-      <h2>Workspace</h2>
+      <h2>Faculty portal</h2>
       {modes.map((m,i) => {
         const Symbol = symbols[i]
         return <Button key={m} variant="ghost" aria-pressed={m === mode} onClick={() => navigate(m, group)}>
@@ -56,8 +59,8 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
       <Button variant="ghost" onClick={() => show('reset')}><RotateCcw/>Reset demo</Button>
     </div>
     <div className="teacher">
-      <Portrait id={course.teacher.id}/>
-      <div>{course.teacher.name}<span>Lecturer</span></div>
+      <Initials name={course.teacher.name}/>
+      <div>{course.teacher.name}<span>{course.teacher.role.split(',')[0]}</span></div>
     </div>
   </aside>
 }
@@ -77,14 +80,14 @@ function Topbar({ open, status }: { open: (overlay: Overlay) => void, status: De
       <HardDrive/>{labels[status]}
     </span>
     <Button variant="outline" onClick={() => open('actions')} aria-keyshortcuts="Meta+k Control+k">
-      <Zap/>Quick actions<Kbd>{mac ? '⌘ K' : 'Ctrl K'}</Kbd>
+      <Command/>Quick actions<Kbd>{mac ? '⌘ K' : 'Ctrl K'}</Kbd>
     </Button>
     <Button className="create" onClick={() => open('brief')}><FileStack/>Create TA brief</Button>
   </header>
 }
 
-function Queue({ entries, current, choose, reviewed, list }: {
-  entries: Entry[], current?: Entry, choose: (key: string) => void,
+function Queue({ entries, current, choose, reviewed, list, showID }: {
+  entries: Entry[], current?: Entry, showID: boolean, choose: (key: string) => void,
   reviewed: Set<string>, list: RefObject<HTMLOListElement | null>
 }) {
   const index = current ? entries.indexOf(current) : -1
@@ -108,13 +111,13 @@ function Queue({ entries, current, choose, reviewed, list }: {
             list.current!.querySelectorAll('button')[next].focus()
           }}>
           <span className="student-image" aria-hidden>
-            <Portrait id={person.student.id}/>{done && <i><Check/></i>}
+            <Initials name={person.student.name}/>{done && <i><Check/></i>}
           </span>
           <span className="student-copy">
             <span className="identity"><strong>{person.student.name}</strong><span>{person.group.name}</span></span>
             <span className="reason">{evidence
               ? shortTitle(evidence.item.title) + ' · Submitted ' + date(evidence.row!.submitted_at!)
-              : reason(person)}</span>
+              : reason(person)}{showID && <> · {person.student.id}</>}</span>
           </span>
           {done && <span className="sr-only">Reviewed</span>}
           {evidence ? <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span> : <Priority person={person}/>}
@@ -175,7 +178,7 @@ function Workspace({demo}: { demo: DemoStore }) {
     'All students': roster.filter(match).map(person => ({ person })),
   }
   const entries = queues[mode].filter(({person}) =>
-    normalize(person.student.name).includes(normalize(query.trim())) &&
+    normalize(person.student.name + ' ' + person.student.id).includes(normalize(query.trim())) &&
     (filter === filters[0] || person.priority === filter ||
       (filter === 'Unreviewed' && !reviewed.has(person.student.id))))
   const current = entries.find(e => keyOf(e) === selection) ?? entries[0]
@@ -266,7 +269,7 @@ function Workspace({demo}: { demo: DemoStore }) {
             </div>
             <div className="search">
               <Search aria-hidden/>
-              <Input value={query} aria-label="Search students" placeholder="Search students…"
+              <Input value={query} aria-label="Search students" placeholder="Search by name or student ID…"
                 onChange={e => { setQuery(e.target.value); setLast(undefined) }}
                 onKeyDown={e => {
                   if (e.key === 'Escape') setQuery('')
@@ -275,7 +278,7 @@ function Workspace({demo}: { demo: DemoStore }) {
               {query && <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={() => setQuery('')}><X/></Button>}
             </div>
           </div>
-          <Queue key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
+          <Queue showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
           <footer id="queue-help">
             {mode === 'Follow-up' && <div className="progress">
               <div className="track"><i style={{ transform: `scaleX(${completed / (visible.length || 1)})` }}/></div>

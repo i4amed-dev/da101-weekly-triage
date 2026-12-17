@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, School } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Landmark } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { asOf, course, date, items, week } from './workspace.ts'
 
@@ -42,7 +42,7 @@ export function Timetable({ openGroup }: { openGroup: (id:string) => void }) {
     <h3>Lab sessions</h3>
     {labs.map(g => <button className="lab-link" key={g.id} onClick={() => openGroup(g.id)}>
       <span className="sr-only">Open follow-ups for</span>
-      <School className={g.id}/>
+      <Landmark className={g.id}/>
       <span><strong>{g.name}</strong> · {g.ta}</span>
       <time dateTime={g.at}>{date(g.at)} at {g.at.slice(11)}</time><ArrowUpRight/>
     </button>)}

@@ -20,7 +20,7 @@ export function Schedule({ open, change, restore, openGroup }: Modal & {openGrou
     <DialogContent className="schedule-dialog sm:max-w-[550px]" onCloseAutoFocus={restore}>
       <DialogHeader>
         <DialogTitle>Course schedule</DialogTitle>
-        <DialogDescription>{course.title} · {course.term} · Course local time</DialogDescription>
+        <DialogDescription>{course.title} · {course.term} · Course time</DialogDescription>
       </DialogHeader>
       <Timetable openGroup={openGroup}/>
     </DialogContent>
@@ -112,9 +112,9 @@ export function Actions({ open, change, restore, navigate, jump, review }: Modal
         </CommandItem>)}
       </CommandGroup>
       <CommandGroup heading="All active students">
-        {roster.map(c => <CommandItem key={c.student.id} value={c.student.name + ' ' + c.group.name}
+        {roster.map(c => <CommandItem key={c.student.id} value={c.student.name + ' ' + c.group.name + ' ' + c.student.id}
           onSelect={() => { change(null); jump(c) }}>
-          <UserRound/>{c.student.name}<span className="ml-auto text-muted-foreground">{c.group.name}</span>
+          <UserRound/>{c.student.name}<span className="ml-auto text-muted-foreground">{c.student.id} · {c.group.name}</span>
         </CommandItem>)}
       </CommandGroup>
     </CommandList>
