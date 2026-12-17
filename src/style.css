@@ -116,6 +116,7 @@ kbd { display: inline-block; text-align: center; font: 14px/18px -apple-system, 
 .meta { margin-top: 6px; color: var(--muted); font-size: 14px }
 .meta span + span::before { content: "·"; font-weight: bold; padding-inline: 9px; color: #9499ac }
 .detail-body { padding: 23px 28px 26px; display: flex; flex-direction: column; gap: 24px }
+.detail-body:focus-visible { outline-offset: -4px }
 .detail-body > section { flex: none }
 .section-head, .draft-actions, .rules header { justify-content: space-between; gap: 10px }
 .section-head > span { font-size: 13px; color: var(--muted) }

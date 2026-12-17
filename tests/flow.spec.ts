@@ -143,6 +143,11 @@ test('roster exposes exceptions, without medical or family notes', async ({ page
   await expect(detail).toContainText('bonus +4')
   await page.getByRole('button', { name: /Amara Nwosu/ }).click()
   await expect(detail.getByText('Before enrollment')).toHaveCount(3)
+  await page.keyboard.press('Tab')
+  const record = page.getByRole('region', { name: 'Student record' })
+  await expect(record).toBeFocused()
+  await page.keyboard.press('PageDown')
+  await expect.poll(() => record.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
 })
 
 for (const [width, height] of [[1280, 720], [1366, 768], [1280, 850], [1440, 900]]) {
@@ -158,3 +163,26 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1280, 850], [1440, 900
     }
   })
 }
+
+test('automated accessibility checks for each view and the criteria dialog', async ({ page }) => {
+  const { default: axe } = await import('axe-core')
+  await page.addScriptTag({ content: axe.source })
+  async function inspect(label: string) {
+    const violations = await page.evaluate(async () => {
+      const api = (window as Window & { axe?: typeof import('axe-core') }).axe!
+      const result = await api.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      })
+      return result.violations.map(v => [v.id, v.nodes.map(n => n.target + ' ' + n.failureSummary)])
+    })
+    expect.soft(violations, label).toEqual([])
+  }
+  await inspect('Follow-up')
+  await page.getByRole('button', { name: 'How priority works' }).click()
+  await inspect('Criteria')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /Needs grading 11/ }).click()
+  await inspect('Needs grading')
+  await page.getByRole('button', { name: /All students 31/ }).click()
+  await inspect('All students')
+})

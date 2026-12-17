@@ -234,7 +234,8 @@ function Detail({ entry, mode, edits, save }: {
         <div className="meta"><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab}</span></div>
       </div>
     </header>
-    <div className="detail-body">
+    <div className="detail-body" tabIndex={mode === 'All students' ? 0 : undefined}
+      role="region" aria-label="Student record">
       {evidence && <section className="grading-note">
         <h3>Grade {shortTitle(evidence.item.title)}</h3>
         <p>Submitted {stamp(evidence.row!.submitted_at!)}. {evidence.due > asOf
