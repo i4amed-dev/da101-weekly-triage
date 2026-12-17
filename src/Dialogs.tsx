@@ -40,7 +40,7 @@ export function Brief({ open, change, restore, initialGroup, ...drafts }: Edits 
     <DialogContent onCloseAutoFocus={restore} className="brief sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>Create TA brief</DialogTitle>
-        <DialogDescription>Prepare one private note for a single lab. The suggested brief includes names and topics only.</DialogDescription>
+        <DialogDescription>Draft a private note for one lab with student names and topics.</DialogDescription>
       </DialogHeader>
       <BriefForm initialGroup={initialGroup} {...drafts}/>
     </DialogContent>

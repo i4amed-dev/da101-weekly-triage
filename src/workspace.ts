@@ -36,7 +36,8 @@ export function briefFor(groupId: string, highOnly: boolean) {
       ? 'the midterm' : shortTitle(c.missing[0].item.title)
     return `• ${c.student.name} · ${topic}`
   })
-  const greeting = `Hi ${firstName(group.ta)}, could you check in privately with these DA101 students this week?`
+  const who = cases.length === 1 ? 'this DA101 student' : 'these DA101 students'
+  const greeting = `Hi ${firstName(group.ta)}, could you check in privately with ${who} this week?`
   const closing = 'Please offer help with the next steps and let me know who would like office hours.\n\nMila'
   return { cases, group, text: [greeting, lines.join('\n'), closing].join('\n\n') }
 }

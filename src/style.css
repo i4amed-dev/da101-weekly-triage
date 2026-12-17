@@ -246,6 +246,7 @@ button:focus-visible, [role="tab"]:focus-visible, [tabindex="0"]:focus-visible, 
 .brief [data-slot=select-trigger] [data-slot=select-value] { margin-right:auto }
 .brief [data-slot=select-trigger] { justify-content:flex-start }
 .brief [data-slot=select-trigger]:last-child { min-width:164px }
+.brief .composer textarea { min-height:208px }
 [data-slot=command-list] { max-height:min(55dvh,430px) }
 [data-slot=command-input] { font-size:15px }
 

@@ -5,5 +5,17 @@ import { fileURLToPath } from 'node:url'
 export default defineConfig({
   plugins: [tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  build: { assetsInlineLimit: 120_000 },
+  build: {
+    // Inline the two small font files so a standalone copy can run offline.
+    assetsInlineLimit: 120_000,
+    rollupOptions: {
+      onwarn(warning, warn) {
+        // This app has only a client entry point. React Server Component
+        // directives in UI dependencies have no effect on this build.
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && warning.id?.includes('node_modules/')
+          && warning.message.includes('"use client"')) return
+        warn(warning)
+      },
+    },
+  },
 })
