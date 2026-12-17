@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, Copy, LockKeyhole, RotateCcw, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -14,7 +14,17 @@ export function Composer({ original, label = 'Follow-up draft', id, edits, save,
   const [undo, setUndo] = useState<string>()
   const version = useRef(0)
   const value = edits[id] ?? original
+  const localValue = useRef(value)
+  useLayoutEffect(() => {
+    // An edit in another tab invalidates both the clipboard receipt and local Undo.
+    if (localValue.current === value) return
+    localValue.current = value
+    version.current++
+    setUndo(undefined)
+    setStatus('idle')
+  }, [value])
   const edit = (next: string) => {
+    localValue.current = next
     version.current++
     setUndo(undefined)
     setStatus('idle')

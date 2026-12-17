@@ -282,7 +282,7 @@ function Workspace({demo}: { demo: DemoStore }) {
               <div className="track"><i style={{ transform: `scaleX(${completed / (visible.length || 1)})` }}/></div>
               <span>{completed} of {visible.length} reviewed</span>
             </div>}
-            {resetNotice && !last ? <div className="undo" role="status">Demo reset</div> : last ? <div className="undo" role="status">
+            {resetNotice && !last && demo.status !== 'reset-failed' ? <div className="undo" role="status">Demo reset</div> : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
               <Check/> {last.student.name} reviewed
               <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
             </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Move through queue</div>}
@@ -296,15 +296,16 @@ function Workspace({demo}: { demo: DemoStore }) {
       </main>
     </div>
     <ResetDemo open={overlay === 'reset'} change={show} restore={restore} count={editCount} reviews={reviewed.size} reset={demo.reset}/>
-    <EditedDrafts open={overlay === 'edits'} change={show} restore={restore} edits={edits} go={openDraft}/>
+    {/* Remove the outgoing focus trap immediately when a dialog opens another. */}
+    {(!overlay || overlay === 'edits') && <EditedDrafts open={overlay === 'edits'} change={show} restore={restore} edits={edits} go={openDraft}/>}
     <Criteria open={overlay === 'rules'} change={show} restore={restore}/>
     <Brief open={overlay === 'brief'} change={show} restore={restore} briefScope={briefKey.split('-')[2] || 'all'}
       initialGroup={briefKey.split('-')[1] || group || current?.person.group.id || course.groups[0].id} {...drafts}/>
-    <Actions open={overlay === 'actions'} change={show} restore={restore}
+    {(!overlay || overlay === 'actions') && <Actions open={overlay === 'actions'} change={show} restore={restore}
       navigate={(m,g) => { focusResult.current = true; navigate(m,g) }}
       jump={c => { focusResult.current = true; navigate(c.priority ? 'Follow-up' : 'All students', '', c) }}
       review={mode === 'Follow-up' && current && !reviewed.has(current.person.student.id)
-        ? () => { focusResult.current = true; toggle(current.person) } : undefined}/>
+        ? () => { focusResult.current = true; toggle(current.person) } : undefined}/>}
   </TooltipProvider>
 }
 

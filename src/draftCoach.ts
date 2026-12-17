@@ -7,6 +7,7 @@ const examples = {
   blame: [
     'You failed to submit your work', 'Why did you miss the deadline', 'You keep ignoring my messages',
     'You are not trying', 'You are lazy', 'This is unacceptable', 'You missed another assignment',
+    'You missed the deadline again', 'You have not done enough',
     'You should have done better', 'You have not been paying attention', 'You have no excuse',
     'You did not bother', 'You never do the work', 'You are falling behind', 'You did not submit',
     'Stop making excuses', 'You need to work harder', 'You must explain yourself',

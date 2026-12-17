@@ -171,7 +171,7 @@ button:focus-visible, [role="tab"]:focus-visible, [tabindex="0"]:focus-visible, 
 .undo button { margin-left:auto }
 
 .detail { --pad: clamp(23px,2.4vw,42px); min-width:0; display:flex; flex-direction:column; min-height:0 }
-.profile { padding:var(--space) var(--pad); gap:14px; border-bottom: 1px solid var(--line) }
+.profile { min-height:calc(var(--space) + 93px); padding:var(--space) var(--pad); gap:14px; border-bottom: 1px solid var(--line) }
 .profile-name { gap:14px; flex-wrap:wrap }
 .profile-name h2 { font-size:29px; letter-spacing:-.055em; line-height:1.15 }
 .meta { color:var(--gray); font-size:13.5px; margin-top:7px }
@@ -281,6 +281,7 @@ button:focus-visible, [role="tab"]:focus-visible, [tabindex="0"]:focus-visible, 
   .search { margin-top:9px }
   .student { min-height:clamp(64px,calc((100dvh - 250px)/7),86px); padding-block:8px }
   .queue footer { padding:11px var(--gutter); gap:7px }
+  .profile { min-height:97px }
   .profile-name h2 { font-size:26px }
   .meta { margin-top:3px }
   .work { min-height:clamp(35px,4.95dvh,43px); padding-block:6px }
@@ -325,7 +326,9 @@ button:focus-visible, [role="tab"]:focus-visible, [tabindex="0"]:focus-visible, 
   .student:not([aria-pressed=true]):hover { background:#f6f6f4 }
   .sidebar nav button:not([aria-pressed=true]):hover { background:#eeeee9 }
 }
-[data-input=keyboard] *,[data-input=keyboard] *::before { transition-duration:0s!important; animation:none!important }
+[data-input=keyboard] *:not([data-state=closed]),[data-input=keyboard] *::before { transition-duration:0s!important; animation:none!important }
+/* A keyboard event during an exit must still allow Radix to receive animationend. */
+[data-input=keyboard] [data-state=closed] { animation-duration:0.001ms!important }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition-duration:0s!important; animation:none!important }
   [data-slot=button]:active:not(:disabled) { transform:none }

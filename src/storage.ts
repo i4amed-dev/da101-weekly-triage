@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { asOf, course, followUp, grading, keyOf, modes, roster, type Mode } from './workspace.ts'
+import { asOf, briefFor, course, followUp, grading, keyOf, modes, roster, type Mode } from './workspace.ts'
 import { suggestion } from './followUp.ts'
-import { briefFor } from './workspace.ts'
 
 export const demoKey = `kestrel:${course.id}:${asOf}:weekly-triage:v1`
 export const filters = ['All priorities', 'High', 'Review', 'Unreviewed'] as const
@@ -79,7 +78,10 @@ export function useDemo() {
     const edits = { ...latest.current.data.edits }
     if (text === originals.get(id)) delete edits[id]
     else edits[id] = text
-    update({edits})
+    if (id.startsWith('brief-')) return update({edits})
+    // A search may have selected a new record without a click on its row.
+    const [selection, recipient] = id.split('-')
+    update({edits}, {selection, recipient})
   }
   function reset() {
     try {
