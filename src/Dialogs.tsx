@@ -1,18 +1,31 @@
 import { useState } from 'react'
 import { ArrowUpRight, RotateCcw, NotebookPen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { CheckCheck, ClipboardList, Info, Layers, UserRound, UsersRound } from 'lucide-react'
+import { CalendarDays, CheckCheck, ClipboardList, Info, Layers, UserRound, UsersRound } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Kbd } from '@/components/ui/kbd'
+import { Timetable } from './Timetable.tsx'
 import { Composer } from './Composer.tsx'
 import { midtermThreshold, reviewDays, type Case } from './triage.ts'
 import { asOf, briefFor, course, modes, roster, stamp, start, total, week, type Edits, type Mode } from './workspace.ts'
 
-export type Overlay = 'actions' | 'rules' | 'brief' | 'reset' | 'edits' | null
+export type Overlay = 'actions' | 'rules' | 'brief' | 'reset' | 'edits' | 'schedule' | null
 type Change = (value: Overlay) => void
 interface Modal { open: boolean, change: Change, restore: (event: Event) => void }
+
+export function Schedule({ open, change, restore, openGroup }: Modal & {openGroup:(id:string) => void}) {
+  return <Dialog open={open} onOpenChange={value => change(value ? 'schedule' : null)}>
+    <DialogContent className="schedule-dialog sm:max-w-[550px]" onCloseAutoFocus={restore}>
+      <DialogHeader>
+        <DialogTitle>Course schedule</DialogTitle>
+        <DialogDescription>{course.title} · {course.term} · All times are course local</DialogDescription>
+      </DialogHeader>
+      <Timetable openGroup={openGroup}/>
+    </DialogContent>
+  </Dialog>
+}
 
 export function Criteria({ open, change, restore }: Modal) {
   return <Dialog open={open} onOpenChange={show => change(show ? 'rules' : null)}>
@@ -86,6 +99,7 @@ export function Actions({ open, change, restore, navigate, jump, review }: Modal
         <CommandItem onSelect={() => change('brief')}><ClipboardList/>Create TA brief</CommandItem>
         {review && <CommandItem onSelect={() => { change(null); review() }}><CheckCheck/>Review and next</CommandItem>}
         <CommandItem onSelect={() => change('edits')}><NotebookPen/>Edited drafts</CommandItem>
+        <CommandItem onSelect={() => change('schedule')}><CalendarDays/>Course schedule</CommandItem>
         <CommandItem onSelect={() => change('reset')}><RotateCcw/>Reset demo</CommandItem>
         <CommandItem onSelect={() => change('rules')}><Info/>How priority works</CommandItem>
       </CommandGroup>

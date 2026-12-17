@@ -1,4 +1,5 @@
-import { CheckCheck, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap,  Undo2, UserRound } from 'lucide-react'
+import { CheckCheck, CircleMinus, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap,  Undo2, UserRound } from 'lucide-react'
+import { Portrait } from './Portrait.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -68,10 +69,11 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
   const Symbol = category === 'quiz' ? CircleHelp : category === 'exam' ? ClipboardList : FileText
   const [title, subtitle] = e.item.title.split(' - ')
   return <li className="work">
-    <Symbol aria-hidden/>
+    <span className={"work-icon " + category}><Symbol aria-hidden/></span>
     <div>{title}{subtitle && <span> · {subtitle}</span>}{detail && <small>{detail}</small>}</div>
     <span className="work-date" title={stamp(e.due)}>Due {date(e.due)}</span>
     <span className={'state ' + (low ? 'low' : e.state)}>
+      {e.state === 'missing' && <CircleMinus aria-hidden/>}
       {graded && <span className="sr-only">Graded </span>}
       {low && 'Low · '}{workStatus(e)}
     </span>
@@ -86,6 +88,7 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
   const done = reviewed.has(c.student.id)
   return <article className="detail" aria-labelledby="student-name">
     <header className="profile">
+      <Portrait id={c.student.id}/>
       <div>
         <div className="profile-name">
           <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c}/>}

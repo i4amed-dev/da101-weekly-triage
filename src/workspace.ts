@@ -2,7 +2,7 @@ import data from '../data/course.json'
 import { triage, type Case, type Evidence } from './triage.ts'
 import { firstName, shortTitle } from './followUp.ts'
 
-export const { course, as_of: asOf, current_week: week } = data
+export const { course, items, as_of: asOf, current_week: week } = data
 export const total = data.students.length
 export const { roster, followUp, grading, start } = triage(data)
 export const modes = ['Follow-up', 'Needs grading', 'All students'] as const
@@ -23,11 +23,6 @@ export function date(value: string, long = false) {
 export function stamp(value: string) {
   return date(value) + ' at ' + value.slice(11, 16)
 }
-export function initials(name: string) {
-  const words = name.split(' ')
-  return words[0][0] + words.at(-1)![0]
-}
-
 export function briefFor(groupId: string, highOnly: boolean) {
   const group = course.groups.find(g => g.id === groupId)!
   const cases = followUp.filter(c => c.group.id === groupId && (!highOnly || c.priority === 'High'))

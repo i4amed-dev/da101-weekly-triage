@@ -1,21 +1,22 @@
 import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowUp, HardDrive, RotateCcw, NotebookPen, Check, CircleHelp, ClipboardPenLine, FileStack, Inbox, ListFilter, Search, Users, UsersRound, X, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, HardDrive, RotateCcw, NotebookPen, Check, CircleHelp, ClipboardPenLine, FileStack, MessagesSquare, Inbox, ListFilter, Search, Users, UsersRound, X, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Portrait } from './Portrait.tsx'
+import { BookMark, Campus } from './Campus.tsx'
 import { Kbd } from '@/components/ui/kbd'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
-import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, type Overlay } from './Dialogs.tsx'
+import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
 import { Priority, RecordPanel } from './Record.tsx'
-import { asOf, course, date, followUp, grading, initials, keyOf, modes, roster, week, type Entry, type Mode } from './workspace.ts'
+import { asOf, course, date, followUp, grading, keyOf, modes, roster, week, type Entry, type Mode } from './workspace.ts'
 import { reason, shortTitle } from './followUp.ts'
 import type { Case } from './triage.ts'
 import { filters, useDemo, type DemoStore } from './storage.ts'
 import './style.css'
 
-const symbols = [Inbox, ClipboardPenLine, UsersRound]
+const symbols = [MessagesSquare, ClipboardPenLine, UsersRound]
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const mac = /Mac|iPhone|iPad/.test(navigator.platform)
@@ -23,19 +24,14 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
   group: string, mode: Mode, counts: number[], navigate: (mode: Mode, group: string) => void, show: (overlay: Overlay) => void, editCount: number
 }) {
   return <aside className="sidebar">
-    <div className="brand">
-      <svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
-        <path fill="currentColor" d="M1 1H10V15L21 1H32L20 16L32 31H21L10 17V31H1Z"/>
-      </svg>
-      Kestrel
-    </div>
-    <div className="course">
-      <div className="course-id">{course.code} · {course.term}</div>
+    <div className="brand"><BookMark/>Kestrel</div>
+    <button className="course" onClick={() => show('schedule')} aria-haspopup="dialog"
+      aria-label={course.title + ' course schedule, week ' + week + ' of ' + course.weeks_in_term}>
+      <span className="course-id">{course.code} · {course.term}</span>
       <strong>{course.title}</strong>
-      <div className="weeks" aria-hidden>{Array.from({ length: course.weeks_in_term }, (_, i) =>
-        <span key={i} data-past={i < week}/>)}</div>
-      Week {week} of {course.weeks_in_term}
-    </div>
+      <Campus/>
+      <span className="week-link"><CalendarDays/>Week {week} of {course.weeks_in_term}<ChevronRight/></span>
+    </button>
     <nav aria-label="Queues">
       <h2>Workspace</h2>
       {modes.map((m,i) => {
@@ -49,9 +45,11 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
     <div role="group" className="groups" aria-label="Filter by group">
       <h2>Lab groups</h2>
       {[{id: '', name: 'All groups'}, ...course.groups].map(g => <Button key={g.id} variant="ghost"
+        aria-label={g.name} aria-description={'lab' in g ? g.lab : undefined}
         aria-pressed={group === g.id} onClick={() => navigate(mode, g.id)}>
         {g.id ? <span className={'group-dot ' + g.id}/> : <Users/>}{g.name}
-        {g.id === group && <Check className="ml-auto"/>}
+        {'lab' in g && <span className="lab-time">{g.lab.slice(0,3)} {g.lab.slice(-5)}</span>}
+        {!g.id && g.id === group && <Check className="ml-auto"/>}
       </Button>)}
     </div>
     <div className="utilities">
@@ -59,7 +57,7 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
       <Button variant="ghost" onClick={() => show('reset')}><RotateCcw/>Reset demo</Button>
     </div>
     <div className="teacher">
-      <Avatar aria-hidden><AvatarFallback>{initials(course.teacher.name)}</AvatarFallback></Avatar>
+      <Portrait id={course.teacher.id}/>
       <div>{course.teacher.name}<span>Lecturer</span></div>
     </div>
   </aside>
@@ -74,7 +72,7 @@ function Topbar({ open, status }: { open: (overlay: Overlay) => void, status: De
   }
   return <header className="topbar">
     <div><h1>Weekly Triage</h1>
-      <time dateTime={asOf}>{date(asOf, true)} · {asOf.slice(11)} course time</time>
+      <time dateTime={asOf}><CalendarDays aria-hidden/>{date(asOf, true)} · {asOf.slice(11)} course time</time>
     </div>
     <span className="save-state" role="status" data-local={status === 'local'}>
       <HardDrive/>{labels[status]}
@@ -110,7 +108,9 @@ function Queue({ entries, current, choose, reviewed, list }: {
             choose(keyOf(entries[next]))
             list.current!.querySelectorAll('button')[next].focus()
           }}>
-          <span aria-hidden className="rank">{done ? <Check/> : String(i+1).padStart(2,'0')}</span>
+          <span className="student-image" aria-hidden>
+            <Portrait id={person.student.id}/>{done && <i><Check/></i>}
+          </span>
           <span className="student-copy">
             <span className="identity"><strong>{person.student.name}</strong><span>{person.group.name}</span></span>
             <span className="reason">{evidence
@@ -295,6 +295,11 @@ function Workspace({demo}: { demo: DemoStore }) {
             <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
       </main>
     </div>
+    <Schedule open={overlay === 'schedule'} change={show} restore={restore} openGroup={id => {
+      focusResult.current = true
+      navigate('Follow-up', id)
+      show(null)
+    }}/>
     <ResetDemo open={overlay === 'reset'} change={show} restore={restore} count={editCount} reviews={reviewed.size} reset={demo.reset}/>
     {/* Remove the outgoing focus trap immediately when a dialog opens another. */}
     {(!overlay || overlay === 'edits') && <EditedDrafts open={overlay === 'edits'} change={show} restore={restore} edits={edits} go={openDraft}/>}
