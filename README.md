@@ -8,18 +8,33 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 
 ## Try it in a minute
 
-1. Open Nour El-Sayed’s record. Four items are marked missing, including the Oct 21 midterm. The last visit was Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
+1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Four items are marked missing, including the Oct 21 midterm. The last visit was Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
 2. Filter to **Group 2**. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
-3. Switch **Student** to **TA**. Check that the recipient is Selin Aydın. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
-4. Clear the filter. In **Needs grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
+3. Switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
+4. Choose **Review & next**. Refresh. Group 2 has one review complete. Open **Edited drafts** to return to Lea’s note.
+5. In **Needs grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
 
 ## Working through a lab
 
-- **Review & next** marks the current case reviewed in this session and advances to the next unreviewed match, wrapping once. It leaves priority and evidence intact. Use **Undo** immediately or **Reopen** on any reviewed student. Filter to **Unreviewed** to see the remaining work. Progress covers the selected lab group across all priorities.
+- **Review & next** marks the current case reviewed and advances to the next unreviewed match, wrapping once. It leaves priority and evidence intact. Use **Undo** immediately or **Reopen** on any reviewed student. Filter to **Unreviewed** to see the remaining work. Progress covers the selected lab group across all priorities.
 - **Create TA brief** prepares one editable note for a group’s assigned TA. The default group follows the active filter or selected student. Choose High only or High and Review. This covers the entire chosen group, including reviewed cases, regardless of name search. Drafts stay separate by group and priority scope. The template includes names and topics, with no grades, IDs or private reasons. Check the text before copying it.
 - **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. The queue search is local to the current view and accepts unaccented names. Press Enter in search to focus the selected match. **All students** includes unflagged records.
 - In the list use ↑, ↓, Home or End. Tab to the review button, then the recipient tabs. Change recipients with ← or → and Tab to edit the draft. Escape closes dialogs. Keyboard navigation and the reduced-motion setting skip transitions.
-- Both review marks and edits clear on reload. Copying a draft never marks a case reviewed or sends a message.
+- Copying a draft never marks a case reviewed or sends a message.
+
+## Saving, resuming and restarting
+
+**Saved locally** means the app uses this browser’s local storage. The [storage module](src/storage.ts) keeps review marks, edits, queue, group, priority filter, record and recipient under one key for this course snapshot. Student messages, TA notes and group briefs are saved separately as you type, even if you deliberately clear the text. Open **Edited drafts** to find them. **Reset draft** restores one template. Search text, open dialogs, clipboard feedback and Undo history are temporary.
+
+Choose **Reset demo** in the sidebar or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
+
+Storage is local to the browser profile and site. It is unencrypted, shared by pages on the same origin and unsuitable for real student information. Stick to fictional details. If the site cannot save, a warning appears and the current tab still works. If the saved record cannot be read, the app waits for a reset before replacing it.
+
+## AI assist
+
+Open **AI assist** beside a student or TA draft. Preview **Concise**, **Supportive** or **Next step**. **Use this draft** replaces the entire draft. Choose **Undo rewrite** to restore the previous text before editing again or leaving the record.
+
+The [draft assistant](src/draftCoach.ts) runs inside the browser. A small nearest-neighbor classifier compares English words and word pairs with hand-written examples of blame, invitations and observations. Separate pattern checks flag some scores, IDs, email addresses and sensitive terms. The three suggestions are templates based on the recipient, course evidence and upcoming deadline. The assistant can miss problematic wording or flag neutral text. Review every suggestion. It makes no network requests, uses no language model service and has no effect on student priority.
 
 ## Run locally
 
@@ -46,7 +61,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks four desktop sizes and runs axe on all three views and three dialogs. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks four desktop sizes and runs axe on all three views and six dialogs. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
@@ -84,14 +99,14 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 ## Interface
 
-The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The sidebar keeps lab groups and grading in reach while the selected record stays visible beside the queue. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
+The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The Swiss-style grid aligns numbered rows with a persistent record view. Dark type and fine rules separate sections, with red reserved for emphasis. The sidebar keeps lab groups and grading in reach while the selected record stays visible beside the queue. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
 
 ## Scope and open questions
 
 - The rule can miss steady low performance outside the midterm. It can also surface a single quiz that might eventually be dropped. That is why one missing quiz gets a light review. Compare this list with Mila’s own shortlist before treating the rule as dependable.
 - **Course-level lead for a later review.** Of 28 active students with graded Quiz 4 attempts, 21 scored at most 4/10 on their best attempt. Check the questions or teaching material with the TAs before drawing a conclusion. Its Oct 11 deadline is outside this review. A course analytics view would distract from the immediate task.
 - This is a desktop prototype for one fixed course. It assumes the DA101 item IDs, minute-precision dates, single midterm, supplied lab schedule and the observed make-up note format. The grading view is a work list. The export contains no assignment files to grade.
-- Drafts are local templates in [src/followUp.ts](src/followUp.ts). Edits last until reload and stay separate for each student and recipient. The student version omits scores and IDs. The TA version names the student so the TA knows whom to contact. No sending, tracking, automatic interventions, grade forecast, chatbot, mobile design or live LMS integration.
+- Drafts are local templates in [src/followUp.ts](src/followUp.ts). Edits persist in local storage and stay separate for each student and recipient. The student version omits scores and IDs. The TA version names the student so the TA knows whom to contact. No sending, tracking, automatic interventions, grade forecast, chatbot, mobile design or live LMS integration.
 - The browser receives the full synthetic export. Real student data would need access controls and a different delivery model. No teacher usability study has been conducted.
 
-[Unit tests](tests/triage.test.ts) cover the supplied cases and controlled variations of the snapshot. [Browser tests](tests/flow.spec.ts) exercise the built app. [The Pages workflow](.github/workflows/pages.yml) installs locked dependencies, runs unit tests, type-checks, builds and publishes the static output on main. Documentation-only commits skip deployment.
+[Triage tests](tests/triage.test.ts) cover the supplied cases and controlled variations of the snapshot. [Draft tests](tests/draftCoach.test.ts) check common wording patterns and every suggested variant for each recipient. [Browser tests](tests/flow.spec.ts) exercise the built app. [The Pages workflow](.github/workflows/pages.yml) installs locked dependencies, runs unit tests, type-checks, builds and publishes the static output on main. Documentation-only commits skip deployment.

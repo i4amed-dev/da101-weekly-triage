@@ -8,7 +8,7 @@
 
 ## Prompt record
 
-The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. A later redesign request is recorded below.
+The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Two further prompts are recorded in full under their respective iterations.
 
 > Use a ranked student queue with priority, name, group, and a short evidence summary. Provide an All groups / Group 1 / Group 2 filter. A detail panel shows the selected student's dated evidence, what is unknown or pending, and a concrete next action. Keep the selected student visible and the interaction keyboard-accessible. If filtering removes the selection, select the next valid row or show an honest empty state.
 
@@ -54,10 +54,41 @@ The requester’s next design prompt, verbatim:
 > use shacdn ui kit for ui and redesign it again. make it clean, modern, and add motions, interactions, macro actions, animations,...
 
 - Codex used the frontend design and animation skills and installed components from the shadcn/ui New York registry. The redesign uses Radix controls, cmdk search, Tailwind, Lucide and locally bundled Geist. The data and ranking modules are unchanged.
-- The requester asked for macro actions. Codex chose two tasks Mila would repeat during a review. Mark a case reviewed and advance, or draft one private summary for a lab TA. Progress and edits are session-only. A brief starts with that lab’s flagged students, including reviewed cases. It leaves out grades and reasons for an absence.
+- The requester asked for macro actions. Codex chose two tasks Mila would repeat during a review. Mark a case reviewed and advance, or draft one private summary for a lab TA. At that point progress and edits lasted only until reload. A brief starts with that lab’s flagged students, including reviewed cases. It leaves out grades and reasons for an absence.
 - Codex used CSS transforms and opacity for short transitions on the record, recipient switch, copied state and review progress. Keyboard input and reduced motion skip animations. No animation runtime was added.
 - The new dialog initially lost focus on Escape. The keyboard test reproduced it. Codex added focus return to the opener or the selected search result. The new search input also broke an ambiguous textbox selector, which now identifies the draft by name.
 - An axe scan sampled text during a fade while opening the TA dialog. Codex made the check wait for fonts and active animations to finish and reran it twice. Both checks passed on all views and dialogs. A separate motion test checks keyboard and reduced-motion behavior.
 - Codex ran a clean install from the tracked source, all 11 data tests, the production build and 15 local Chromium tests. The clean build matched the preview output byte for byte. The standalone copy opened from disk in Chromium.
 - The [redesign deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50125859494) succeeded. All 15 browser tests passed on the live site in fresh signed-out Chromium sessions with no console errors. The checks include copying an edited TA brief, switching groups, Undo, searching duplicate names, reduced motion and the original student workflow.
 - The follow-up session ran from approximately 18:13 to 18:27 UTC on Dec 17, about 14 minutes. The two agent sessions total roughly 85 minutes of elapsed time, including the initial clock gap. The interval between requests is excluded. No new candidate work time was reported.
+
+
+## Local progress, Swiss layout and draft assistance · Dec 17, 2026
+
+The third request was
+
+> make the review progress and draft edits persist after refresh using local storage. also add a reset option so i can easily restart the demo.
+> make the design clean, modern, swiss mode, ... and perfect user experience
+> add useful features and AI helpper
+
+### Implementation decisions
+
+- Codex used the frontend design skill, React, shadcn/ui and CSS to make the queue order explicit with numbered rows, align the two column headers and use a restrained red accent on a black and white grid. Keeping the group controls at the left preserved room for all seven cases at 1280×720.
+- Codex used the browser’s localStorage and storage events. The app saves review marks, edited text and navigation under one versioned key for this snapshot. Undo history and search text are temporary. The sidebar lists edited drafts and offers a reset with counts and confirmation. Storage failure leaves a usable tab with a warning.
+- The initial build prompt excluded a runtime LLM and chatbot. Codex chose a small nearest-neighbor classifier for English tone, explicit pattern checks for sensitive details and three local templates for suggested changes. The examples were written by Codex. No real messages were collected. The suggestions require review and never affect ranking or send anything.
+- Codex separated the unchanged snapshot into a cacheable asset for Pages and kept a single bundle for the standalone file. The original data and priority logic were checked with cmp and git diff.
+
+### What failed and how Codex checked the fixes
+
+- A CSS edit broke the column layout. Screenshots caught the problem before deployment. Codex repaired the grid, aligned the record header with the queue and inspected short and tall laptop layouts.
+- A trial phrase about missing the deadline again did not raise a tone warning. Codex added examples and tested other phrasings as regression cases. The model still has limited coverage. The examples do not establish its accuracy.
+- Editing a search result without clicking a row could reopen the previous student. Codex tied the stored selection to the draft being edited and tested a reload on Ivan’s record.
+- The first new browser test matched both the TA brief dialog and its textbox. After narrowing the locator, pressing Escape during the switch from Edited drafts to a brief exposed a focus trap. Codex removed the outgoing dialog on a switch and preserved the exit completion event for keyboard interactions. The two related tests passed on two consecutive runs.
+- A missing closing parenthesis in a new test stopped the Node runner. Codex fixed it and reran all tests. The suite checks the draft variants for each student and TA, including recipient, topic, scores and IDs.
+
+### Verification and elapsed time
+
+- Codex ran `npm test` (14 passed) and `npm run build`. A clean archive at 327f882 passed `npm ci --offline --no-audit --no-fund`, the same tests and the production build. Its dist directory matched the preview byte for byte.
+- All 24 Playwright checks passed on the production preview and again in fresh signed-out Chromium contexts on the [deployed site](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50129657451). The runs used `npm run test:browser` with CHROMIUM_PATH and, for Pages, DEMO_URL. They covered six dialogs, keyboard focus, reduced motion, clipboard success and failure, storage errors, cross-tab updates and reset. No console errors or uncaught exceptions were observed.
+- Codex opened the single-file HTML in a fresh Chromium context with networking disabled. Edit, review, reload, assistant preview, apply, undo and reset worked without remote requests. Local file storage may vary across browsers. Safari, Firefox, a screen reader and teacher usability sessions remain untested.
+- This session ran from approximately 18:30 to 18:46 UTC, about 16 minutes. Across the three requests the elapsed agent sessions total about 101 minutes including the original clock gap. Gaps between requests are excluded. Candidate time remains unknown.
