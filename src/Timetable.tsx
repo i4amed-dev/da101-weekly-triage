@@ -40,8 +40,8 @@ export function Timetable({ openGroup }: { openGroup: (id:string) => void }) {
       })}
     </div>
     <h3>Lab sessions</h3>
-    {labs.map(g => <button className="lab-link" key={g.id} onClick={() => openGroup(g.id)}
-      aria-label={`Open ${g.name} follow-ups, ${g.ta}, ${date(g.at)} at ${g.at.slice(11)}`}>
+    {labs.map(g => <button className="lab-link" key={g.id} onClick={() => openGroup(g.id)}>
+      <span className="sr-only">Open follow-ups for</span>
       <School className={g.id}/>
       <span><strong>{g.name}</strong> · {g.ta}</span>
       <time dateTime={g.at}>{date(g.at)} at {g.at.slice(11)}</time><ArrowUpRight/>

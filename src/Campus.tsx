@@ -19,7 +19,7 @@ function Tree({x, y, scale=1, shade=0}: { x:number, y:number, scale?:number, sha
 }
 
 export function Campus() {
-  return <svg className="campus" viewBox="0 0 224 94" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  return <svg className="campus" viewBox="0 0 224 94" preserveAspectRatio="none" aria-hidden="true">
     <circle cx="166" cy="34" r="24" fill="#ffca65"/>
     <path d="M7 41c1-4 6-6 10-5 1-9 15-10 17-2 6-2 11 2 12 7zM148 34c1-5 7-7 12-5 2-8 14-7 15-1 7-2 9 1 11 6z" fill="#fff" opacity=".88"/>
     <g stroke="#6663bc" strokeWidth="1.5" fill="none" strokeLinecap="round">

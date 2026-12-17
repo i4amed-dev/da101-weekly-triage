@@ -20,7 +20,7 @@ export function Schedule({ open, change, restore, openGroup }: Modal & {openGrou
     <DialogContent className="schedule-dialog sm:max-w-[550px]" onCloseAutoFocus={restore}>
       <DialogHeader>
         <DialogTitle>Course schedule</DialogTitle>
-        <DialogDescription>{course.title} · {course.term} · All times are course local</DialogDescription>
+        <DialogDescription>{course.title} · {course.term} · Course local time</DialogDescription>
       </DialogHeader>
       <Timetable openGroup={openGroup}/>
     </DialogContent>

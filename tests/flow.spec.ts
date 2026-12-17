@@ -78,7 +78,7 @@ test('clipboard rejection offers manual selection and never reports success', as
 test('keyboard-only route includes criteria, queue selection, evidence and composer', async ({ page }) => {
   const press = (key: string) => page.keyboard.press(key)
   const rules = page.getByRole('button', { name: 'How priority works' })
-  for (let i = 0; i < 8; i++) await press('Tab')
+  for (let i = 0; i < 9; i++) await press('Tab')
   await expect(rules).toBeFocused()
   await press('Enter')
   await expect(page.getByRole('dialog')).toContainText('triage threshold')
@@ -157,6 +157,9 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1280, 850], [1440, 900
     await page.setViewportSize({ width, height })
     const rows = page.locator('ol button')
     await expect(rows).toHaveCount(7)
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.getByRole('complementary').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
+    await expect(page.getByRole('button',{name:'Reset demo'})).toBeInViewport({ratio:1})
     for (const row of await rows.all()) {
       await expect(row).toBeInViewport({ ratio: 0.99 })
       await row.click()
@@ -166,7 +169,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1280, 850], [1440, 900
   })
 }
 
-test('automated accessibility checks for every view and all six dialogs', async ({ page }) => {
+test('automated accessibility checks for every view and all seven dialogs', async ({ page }) => {
   const { default: axe } = await import('axe-core')
   await page.addScriptTag({ content: axe.source })
   async function inspect(label: string) {
@@ -183,7 +186,7 @@ test('automated accessibility checks for every view and all six dialogs', async 
     expect.soft(violations, label).toEqual([])
   }
   await inspect('Follow-up')
-  for (const name of ['AI assist', 'Reset demo', 'Edited drafts']) {
+  for (const name of ['AI assist', 'Reset demo', 'Edited drafts', 'course schedule']) {
     await page.getByRole('button', {name:new RegExp(name)}).click()
     await inspect(name)
     await page.keyboard.press('Escape')
@@ -203,7 +206,7 @@ test('automated accessibility checks for every view and all six dialogs', async 
 })
 
 test('review advances through the filtered queue, allows Undo and never removes a priority', async ({ page }) => {
-  await page.getByRole('button', {name:'Group 2', exact:true}).click()
+  await page.getByRole('button', {name:'Group 2 Thu 10:00',exact:true}).click()
   const next = page.getByRole('button', { name: 'Review & next' })
   const row = page.locator('ol button[aria-pressed=true]')
   await next.click()
@@ -225,12 +228,12 @@ test('review advances through the filtered queue, allows Undo and never removes 
   await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
   await page.reload()
   await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
-  await expect(page.getByRole('button', {name:'Group 2',exact:true})).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('button', {name:'Group 2 Thu 10:00',exact:true})).toHaveAttribute('aria-pressed','true')
 })
 
 test('TA brief is editable and isolated by actual group and priority', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read','clipboard-write'])
-  await page.getByRole('button', {name:'Group 2', exact:true}).click()
+  await page.getByRole('button', {name:'Group 2 Thu 10:00',exact:true}).click()
   const open = page.getByRole('button', {name:'Create TA brief'})
   await open.click()
   const brief = page.getByRole('textbox', {name:'TA brief'})
@@ -262,7 +265,7 @@ test('TA brief is editable and isolated by actual group and priority', async ({ 
 })
 
 test('quick actions search across groups, distinguish duplicate names and launch the right brief', async ({ page }) => {
-  await page.getByRole('button', {name:'Group 1',exact:true}).click()
+  await page.getByRole('button', {name:'Group 1 Tue 14:00',exact:true}).click()
   await page.keyboard.press('Control+k')
   const search = page.getByPlaceholder('Find a student or action…')
   await expect(search).toBeFocused()
@@ -313,7 +316,7 @@ test('selection and tab motion respect reduced motion and keyboard navigation', 
 test('refresh restores reviewed cases, separate student and TA drafts, and filtered group briefs', async ({ page }) => {
   const draft = page.getByLabel('Follow-up draft')
   const edits = page.getByRole('button', {name:/Edited drafts/})
-  await page.getByRole('button',{name:'Group 2', exact:true}).click()
+  await page.getByRole('button',{name:'Group 2 Thu 10:00',exact:true}).click()
   await draft.fill('Student draft for Lea')
   await page.getByRole('tab',{name:'TA',exact:true}).click()
   await draft.fill('TA draft for Selin')
@@ -349,7 +352,7 @@ test('reset can be canceled, clears only this demo, and updates other open tabs'
   const draft = page.getByLabel('Follow-up draft')
   await draft.fill('My edit')
   await page.getByRole('button',{name:'Review & next'}).click()
-  await page.getByRole('button',{name:'Group 2', exact:true}).click()
+  await page.getByRole('button',{name:'Group 2 Thu 10:00',exact:true}).click()
   const other = await context.newPage()
   await other.goto('./')
   await expect(other.getByRole('article')).toContainText('Lea Horvat')
@@ -482,4 +485,47 @@ test('edits from another tab replace stale copy confirmation and rewrite history
   await expect(page.getByRole('button', {name:'Undo rewrite'})).toHaveCount(0)
   await page.reload()
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('Draft revised in another tab')
+})
+
+test('course schedule shows the two labs and upcoming deadlines, and links to the correct follow-ups', async ({page}) => {
+  const open = page.getByRole('button', {name:/Open course schedule.*Data Analysis 1/})
+  await open.click()
+  const timetable = page.getByRole('dialog',{name:'Course schedule'})
+  await expect(timetable).toContainText('Week 8')
+  await expect(timetable).toContainText('Oct 26 – Nov 1')
+  await expect(timetable.locator('[aria-current="date"]')).toContainText('Wed28')
+  await expect(timetable.getByRole('button', {name:/Open follow-ups for Group 1/})).toContainText('Oct 27 at 14:00')
+  await expect(timetable.getByRole('button', {name:/Open follow-ups for Group 2/})).toContainText('Oct 29 at 10:00')
+  await expect(timetable).toContainText('Assignment 3 · Simple regression')
+  await expect(timetable).toContainText('Quiz 7 · Correlation')
+  await expect(timetable.getByText('Nov 1 at 23:59')).toHaveCount(2)
+  await timetable.getByRole('button',{name:'Previous week'}).click()
+  await expect(timetable).toContainText('Midterm exam')
+  await expect(timetable).toContainText('Oct 21 at 12:00')
+  await timetable.getByRole('button',{name:'Back to week 8'}).click()
+  await timetable.getByRole('button',{name:/Open follow-ups for Group 2/}).click()
+  await expect(page.locator('ol button')).toHaveCount(2)
+  await expect(page.locator('ol button').first()).toBeFocused()
+  await expect(page.getByRole('article')).toContainText('Lea Horvat')
+  await expect(page.getByRole('article')).toContainText('TA Selin Aydın')
+  await expect(page.getByRole('article')).toContainText('Oct 14 – Oct 28')
+})
+
+test('week navigation respects term bounds and leaves work in place', async ({page}) => {
+  await page.getByLabel('Follow-up draft').fill('Message in progress')
+  await page.keyboard.press('Control+k')
+  await page.getByRole('option',{name:'Course schedule'}).click()
+  const dialog = page.getByRole('dialog',{name:'Course schedule'})
+  const next = dialog.getByRole('button',{name:'Next week'})
+  const prev = dialog.getByRole('button',{name:'Previous week'})
+  for (let i=0;i<6;i++) await next.click()
+  await expect(next).toBeDisabled()
+  await expect(dialog).toContainText('Final project')
+  await expect(dialog).toContainText('Dec 13 at 23:59')
+  await dialog.getByRole('button',{name:'Back to week 8'}).click()
+  for (let i=0;i<7;i++) await prev.click()
+  await expect(prev).toBeDisabled()
+  await expect(dialog).toContainText('Sep 7 – Sep 13')
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Follow-up draft')).toHaveValue('Message in progress')
 })

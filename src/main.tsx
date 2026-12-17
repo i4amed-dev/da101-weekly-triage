@@ -25,8 +25,8 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
 }) {
   return <aside className="sidebar">
     <div className="brand"><BookMark/>Kestrel</div>
-    <button className="course" onClick={() => show('schedule')} aria-haspopup="dialog"
-      aria-label={course.title + ' course schedule, week ' + week + ' of ' + course.weeks_in_term}>
+    <button className="course" onClick={() => show('schedule')} aria-haspopup="dialog">
+      <span className="sr-only">Open course schedule</span>
       <span className="course-id">{course.code} · {course.term}</span>
       <strong>{course.title}</strong>
       <Campus/>
@@ -45,7 +45,6 @@ function Sidebar({ group, mode, counts, navigate, show, editCount }: {
     <div role="group" className="groups" aria-label="Filter by group">
       <h2>Lab groups</h2>
       {[{id: '', name: 'All groups'}, ...course.groups].map(g => <Button key={g.id} variant="ghost"
-        aria-label={g.name} aria-description={'lab' in g ? g.lab : undefined}
         aria-pressed={group === g.id} onClick={() => navigate(mode, g.id)}>
         {g.id ? <span className={'group-dot ' + g.id}/> : <Users/>}{g.name}
         {'lab' in g && <span className="lab-time">{g.lab.slice(0,3)} {g.lab.slice(-5)}</span>}
