@@ -8,7 +8,7 @@
 
 ## Prompt record
 
-The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Four further design prompts are recorded in full under their respective iterations.
+The initial build used one substantive prompt. These are five verbatim passages from that same input, in order. The other response during the initial build was publication approval. Subsequent design prompts are recorded in full under their respective iterations.
 
 > Use a ranked student queue with priority, name, group, and a short evidence summary. Provide an All groups / Group 1 / Group 2 filter. A detail panel shows the selected student's dated evidence, what is unknown or pending, and a concrete next action. Keep the selected student visible and the interaction keyboard-accessible. If filtering removes the selection, select the next valid row or show an honest empty state.
 
@@ -123,3 +123,18 @@ The requester then wrote “continue”.
 - Codex ran `npm test` with 14 passing tests and `npm run build`. In a clean archive of 3d6ee2a, `npm ci --offline --no-audit --no-fund` followed by those commands produced the same test results and byte-for-byte identical production output. All 27 Playwright tests passed on the production preview. The separate standalone HTML opened in Chromium with networking disabled and passed the edit, review, refresh, assistant, undo and reset checks.
 - The [Pages deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50144332793) succeeded. Using `DEMO_URL` and `npm run test:browser`, all 27 checks passed again in fresh signed-out Chromium sessions on the live URL with no console errors or uncaught exceptions. The 1440×900 live screenshot matched the local capture.
 - The first and last clock checks for this iteration were about 19:05 and 20:00 UTC. The clock advanced about 48 minutes across the continuation. This interval is included in the 55 minutes elapsed for this iteration and cannot be attributed to focused work. The five agent sessions total about 168 minutes of elapsed time, including both clock gaps. Candidate time remains unknown.
+
+## Faculty workspace revision · Dec 17, 2026
+
+The requester wrote
+
+> ui is not enough modern, pro and clean.
+> it's ui slopy
+
+- The previous design gave a dark sidebar and large headings much of the screen. Codex moved course navigation and utilities into a compact header, simplified the university mark and used Geist throughout. Now the instructor can scan across from the seven follow-ups to the coursework, draft and next action. The slash key focuses search. It still types normally inside a draft.
+- Codex used the anti-ui-slop skill, the project’s existing shadcn/ui components, CSS and Chromium screenshots. On the first pass the lab controls had different heights because a tooltip changed the styling hook. The priority help tooltip also intercepted Escape, leaving its dialog open. Codex styled the buttons directly, removed that tooltip and verified that Escape returns focus.
+- The first spacing rules caused small amounts of scrolling at heights of 741 and 1,000 pixels. Codex adjusted the breakpoints and added both sizes to the browser suite. The initial record, queue and editor fit at 15 desktop sizes from 1280×720 to 1440×1080 for both recipients.
+- In a separate isolated Chromium profile, Codex selected Group 2 on the previous build, edited Lea’s TA draft and marked her reviewed. Reloading the new build on the same origin restored all three. The course file matched the supplied export byte for byte. The ranking rules, assistant and storage module are unchanged.
+- Codex ran `npm test` (14 passed), `npm run build` and `npm run test:browser` (30 passed on the local production preview). In a clean archive of f965768, `npm ci --offline --no-audit --no-fund`, unit tests and production build succeeded. The production assets matched byte for byte. The separate offline HTML passed edit, review, refresh, assistance, undo and reset checks with networking disabled.
+- The [Pages deployment](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50146992270) succeeded. With `DEMO_URL` set to the public site, `npm run test:browser` passed all 30 tests in fresh signed-out Chromium sessions. There were no console errors or uncaught exceptions. The 1440×900 live screenshot matched the local image. Safari and Firefox remain unverified.
+- This iteration took about 12 minutes, from roughly 20:01 to 20:13 UTC. The six agent sessions total about 180 minutes elapsed, including the two earlier clock gaps and excluding intervals between requests. The candidate’s own time is unknown.

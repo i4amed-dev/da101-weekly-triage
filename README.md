@@ -9,14 +9,14 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 ## Try it in a minute
 
 1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Four items are marked missing, including the Oct 21 midterm. The last visit was Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
-2. Select **Week 8 of 14** in the sidebar, then **Group 2** under Lab sessions. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
+2. Select **Group 2** above the queue tabs. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
 3. Switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
 4. Choose **Review & next**. Refresh. Group 2 has one review complete. Open **Edited drafts** to return to Lea’s note.
 5. In **Needs grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
 
 ## Course schedule
 
-Select **Data Analysis 1** in the sidebar or choose **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
+Select **Data Analysis 1** in the header, **Week 8 of 14** beside the date or **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
 
 The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times and the standard deadlines in the export. It assumes each lab meets every week. There is no separate holiday or cancellation calendar. Student records show individual extensions. Browsing another week leaves the review window fixed at Oct 28.
 
@@ -24,7 +24,7 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 - **Review & next** marks the current case reviewed and advances to the next unreviewed match, wrapping once. It leaves priority and evidence intact. Use **Undo** immediately or **Reopen** on any reviewed student. Filter to **Unreviewed** to see the remaining work. Progress covers the selected lab group across all priorities.
 - **Create TA brief** prepares one editable note for a group’s assigned TA. The default group follows the active filter or selected student. Choose High only or High and Review. This covers the entire chosen group, including reviewed cases, regardless of name search. Drafts stay separate by group and priority scope. The template includes names and topics, with no grades, IDs or private reasons. Check the text before copying it.
-- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. The queue search is local to the current view and accepts unaccented names and student IDs. To distinguish both students named Ana Jovanović, search for S001 or S017 in **All students** or **Quick actions**. Press Enter in search to focus the selected match. **All students** includes unflagged records.
+- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. Press **/** outside a text field to search the current queue by name or student ID. Accents are optional. To distinguish both students named Ana Jovanović, search for S001 or S017 in **All students** or **Quick actions**. Press Enter in search to focus the selected match. **All students** includes unflagged records.
 - In the list use ↑, ↓, Home or End. Tab to the review button, then the recipient tabs. Change recipients with ← or → and Tab to edit the draft. Escape closes dialogs. Keyboard navigation and the reduced-motion setting skip transitions.
 - Copying a draft never marks a case reviewed or sends a message.
 
@@ -32,7 +32,7 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 **Saved locally** means the app uses this browser’s local storage. The [storage module](src/storage.ts) keeps review marks, edits, queue, group, priority filter, record and recipient under one key for this course snapshot. Student messages, TA notes and group briefs are saved separately as you type, even if you deliberately clear the text. Open **Edited drafts** to find them. **Reset draft** restores one template. Search text, open dialogs, clipboard feedback and Undo history are temporary.
 
-Choose **Reset demo** in the sidebar or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
+Choose **Reset demo** in the header or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
 
 Storage is local to the browser profile and site. It is unencrypted, shared by pages on the same origin and unsuitable for real student information. Stick to fictional details. If the site cannot save, a warning appears and the current tab still works. If the saved record cannot be read, the app waits for a reset before replacing it.
 
@@ -67,7 +67,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks four desktop sizes and runs axe on all three views and seven dialogs. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks six desktop sizes and runs axe on all three views and seven dialogs. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
@@ -105,7 +105,9 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 ## Interface
 
-The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The [faculty portal](src/Institution.tsx) uses an original crest for the fictional Kestrel Polytechnic, a navy course sidebar, serif display type and a shared reading area. The sidebar shows the current week and opens the term schedule. Initials match the roster and record, with a checkmark for completed reviews. IDs in the directory, record and quick search distinguish students with the same name. The generated templates omit those IDs. Coursework rows pair each type with a distinct icon and give the result in text. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
+The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk, Lucide and Geist. The [course header](src/CourseHeader.tsx) pairs the fictional Kestrel Polytechnic’s [shield](src/Institution.tsx) with the course schedule. Lab controls apply to all three queues. The review count follows the lab filter.
+
+The left pane keeps seven follow-up cases in view at the target desktop sizes. The right pane aligns each result with its deadline and places the editable draft below the evidence. Initials match the queue and record, with a checkmark for completed reviews. Student IDs in the directory, record and quick search distinguish students who share a name. The generated templates omit those IDs. Short CSS transitions show recipient changes, review progress and clipboard feedback. There is no external font or component service at runtime.
 
 ## Scope and open questions
 
