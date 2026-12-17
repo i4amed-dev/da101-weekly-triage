@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { CalendarDays, Check, ChevronDown, CircleHelp, Files, RotateCcw, HardDrive, PencilLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
@@ -48,49 +49,77 @@ export function CourseHeader({show, status}: {show:Open, status:DemoStore['statu
   </header>
 }
 
-export function ReviewHeader({group, mode, counts, navigate, show, editCount, completed, total}: {
+export function ReviewHeader({group, mode, counts, navigate, show, editCount}: {
   group:string, mode:Mode, counts:number[], navigate:(mode:Mode, group:string) => void,
-  show:Open, editCount:number, completed:number, total:number
+  show:Open, editCount:number
 }) {
   return <div className="review-header">
     <div className="title-bar">
-      <div>
+      <div className="wrap">
         <h1>Weekly Triage</h1>
         <div className="when">
           <button onClick={() => show('schedule')} aria-haspopup="dialog">
-            <CalendarDays/>Week {week} of {course.weeks_in_term}
+            <CalendarDays/>Week {week} of {course.weeks_in_term}<ChevronDown/>
           </button>
           <time dateTime={asOf}>{date(asOf,true)} · {asOf.slice(11)} course time</time>
         </div>
       </div>
-      <div className="groups" role="group" aria-label="Filter by group">
-        <Button variant="ghost" aria-pressed={!group} onClick={() => navigate(mode,'')}>All groups</Button>
-        {course.groups.map(g => <Tooltip key={g.id}>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" aria-pressed={g.id === group} onClick={() => navigate(mode, g.id)}>
-              {g.name}<span className="sr-only"> {g.lab.slice(0,3)} {g.lab.slice(-5)}</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{g.lab} · {g.ta}</TooltipContent>
-        </Tooltip>)}
-      </div>
-      <Button className="create" variant="outline" onClick={() => show('brief')}><Files/>Create TA brief</Button>
     </div>
     <div className="view-bar">
-      <nav aria-label="Queues">
-        {modes.map((m,i) => <Button key={m} variant="ghost" aria-pressed={m === mode}
-          onClick={() => navigate(m,group)}>{m} <span className="count">{counts[i]}</span></Button>)}
-        <Button variant="ghost" onClick={() => show('edits')}>
-          <PencilLine/>Edited drafts{editCount > 0 && <span className="count">{editCount}</span>}
-          {editCount === 0 && <span className="sr-only">0</span>}
-        </Button>
-      </nav>
-      {mode === 'Follow-up' && <div className="progress">
-        <div className="track" aria-hidden>
-          {Array.from({length:total}, (_,i) => <i key={i} data-done={i < completed}/>)}
+      <div className="wrap">
+        <nav aria-label="Queues">
+          <SelectionBar selected={mode}/>
+          {modes.map((m,i) => <Button key={m} variant="ghost" aria-pressed={m === mode}
+            onClick={() => navigate(m,group)}>{m} <span className="count">{counts[i]}</span></Button>)}
+          <Button variant="ghost" onClick={() => show('edits')}>
+            <PencilLine/>Edited drafts{editCount > 0 && <span className="count">{editCount}</span>}
+            {editCount === 0 && <span className="sr-only">0</span>}
+          </Button>
+        </nav>
+        <div className="groups" role="group" aria-label="Filter by group">
+          <SelectionBar selected={group}/>
+          <Button variant="ghost" aria-pressed={!group} onClick={() => navigate(mode,'')}>All groups</Button>
+          {course.groups.map(g => <Tooltip key={g.id}>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" aria-pressed={g.id === group} onClick={() => navigate(mode, g.id)}>
+                {g.name}<span className="sr-only"> {g.lab.slice(0,3)} {g.lab.slice(-5)}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{g.lab} · {g.ta}</TooltipContent>
+          </Tooltip>)}
         </div>
-        <span>{completed} of {total} reviewed</span>
-      </div>}
+        <Button className="create" variant="outline" onClick={() => show('brief')}><Files/>Create TA brief</Button>
+      </div>
     </div>
+  </div>
+}
+
+// Track the actual button bounds, including count and font changes.
+function SelectionBar({selected}:{selected:string}) {
+  const bar = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = bar.current!
+    const parent = el.parentElement!
+    const active = parent.querySelector<HTMLElement>('[aria-pressed="true"]')!
+    function position() {
+      el.style.width = active.offsetWidth + 'px'
+      el.style.transform = 'translateX(' + active.offsetLeft + 'px)'
+    }
+    position()
+    const observer = new ResizeObserver(position)
+    observer.observe(parent)
+    parent.querySelectorAll('button').forEach(button => observer.observe(button))
+    return () => observer.disconnect()
+  }, [selected])
+  return <span ref={bar} className="selection-bar" aria-hidden/>
+}
+
+export function Progress({completed, total}: {completed:number, total:number}) {
+  return <div className="progress" aria-live="polite" aria-atomic="true" data-complete={completed === total}>
+    <div className="track" aria-hidden>
+      {Array.from({length:total}, (_,i) => <i key={i} data-done={i < completed}/>)}
+    </div>
+    {completed === total && <Check aria-hidden/>}
+    <span>{completed} of {total} reviewed</span>
   </div>
 }

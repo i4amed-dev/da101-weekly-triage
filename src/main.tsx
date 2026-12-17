@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Check, Inbox, ListFilter, Search, X } from 'lucide-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Initials } from './Initials.tsx'
-import { CourseHeader, ReviewHeader } from './CourseHeader.tsx'
+import { CourseHeader, ReviewHeader, Progress } from './CourseHeader.tsx'
 import { Kbd } from '@/components/ui/kbd'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
@@ -117,6 +117,7 @@ function Workspace({demo}: { demo: DemoStore }) {
   const current = entries.find(e => keyOf(e) === selection) ?? entries[0]
   const visible = queues['Follow-up']
   const completed = visible.filter(e => reviewed.has(e.person.student.id)).length
+  const hasNext = entries.some(e => e !== current && !reviewed.has(e.person.student.id))
   const drafts = { edits, save }
 
   function clear() {
@@ -194,9 +195,9 @@ function Workspace({demo}: { demo: DemoStore }) {
   return <TooltipProvider delayDuration={400}>
     <div className="desk">
       <CourseHeader show={show} status={demo.status}/>
-      <main className="wrap stage">
-        <ReviewHeader {...{group, mode, navigate, show, editCount, completed}} counts={modes.map(m => queues[m].length)} total={visible.length}/>
-        <div className="workspace">
+      <main className="stage">
+        <ReviewHeader {...{group, mode, navigate, show, editCount}} counts={modes.map(m => queues[m].length)}/>
+        <div className="wrap workspace">
           <section className="queue" aria-label="Student queue">
             <div className="queue-top">
               <div className="search">
@@ -223,10 +224,11 @@ function Workspace({demo}: { demo: DemoStore }) {
                 <Check/> {last.student.name} reviewed
                 <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
               </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Navigate{(filter !== filters[0] || query) && <span className="match-count">{entries.length} {entries.length === 1 ? 'result' : 'results'}</span>}</div>}
+              {mode === 'Follow-up' && <Progress completed={completed} total={visible.length}/>}
             </footer>
           </section>
           <span role="status" className="sr-only">{entries.length} results. {current?.person.student.name}</span>
-          {current ? <RecordPanel key={mode + keyOf(current)} entry={current} recipient={recipient} setRecipient={type => choose(keyOf(current), type)}
+          {current ? <RecordPanel explain={() => show('rules')} hasNext={hasNext} key={mode + keyOf(current)} entry={current} recipient={recipient} setRecipient={type => choose(keyOf(current), type)}
             {...{mode, reviewed, toggle, ...drafts}}/>
             : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
               <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
@@ -241,13 +243,13 @@ function Workspace({demo}: { demo: DemoStore }) {
     <ResetDemo open={overlay === 'reset'} change={show} restore={restore} count={editCount} reviews={reviewed.size} reset={demo.reset}/>
     {/* Remove the outgoing focus trap immediately when a dialog opens another. */}
     {(!overlay || overlay === 'edits') && <EditedDrafts open={overlay === 'edits'} change={show} restore={restore} edits={edits} go={openDraft}/>}
-    <Criteria open={overlay === 'rules'} change={show} restore={restore}/>
+    <Criteria person={current?.person} open={overlay === 'rules'} change={show} restore={restore}/>
     <Brief open={overlay === 'brief'} change={show} restore={restore} briefScope={briefKey.split('-')[2] || 'all'}
       initialGroup={briefKey.split('-')[1] || group || current?.person.group.id || course.groups[0].id} {...drafts}/>
     {(!overlay || overlay === 'actions') && <Actions open={overlay === 'actions'} change={show} restore={restore}
       navigate={(m,g) => { focusResult.current = true; navigate(m,g) }}
       jump={c => { focusResult.current = true; navigate(c.priority ? 'Follow-up' : 'All students', '', c) }}
-      review={mode === 'Follow-up' && current && !reviewed.has(current.person.student.id)
+      hasNext={hasNext} review={mode === 'Follow-up' && current && !reviewed.has(current.person.student.id)
         ? () => { focusResult.current = true; toggle(current.person) } : undefined}/>}
   </TooltipProvider>
 }

@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
-    // Inline the two small font files so a standalone copy can run offline.
+    // Inline local fonts and the course artwork so a standalone copy can run offline.
     assetsInlineLimit: 120_000,
     rollupOptions: {
       // A separate immutable snapshot can stay cached across interface changes.

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Kbd } from '@/components/ui/kbd'
+import { firstName, shortTitle } from './followUp.ts'
 import { Timetable } from './Timetable.tsx'
 import { Composer } from './Composer.tsx'
 import { midtermThreshold, reviewDays, type Case } from './triage.ts'
@@ -27,13 +28,30 @@ export function Schedule({ open, change, restore, openGroup }: Modal & {openGrou
   </Dialog>
 }
 
-export function Criteria({ open, change, restore }: Modal) {
+function PriorityReason({person}: {person:Case}) {
+  const { missing, lowMidterm, midterm, priority, student } = person
+  const names = new Intl.ListFormat('en').format(missing.map(e => shortTitle(e.item.title)))
+  const gap = missing.length ? names + (missing.length === 1 ? ' is' : ' are') + ' marked missing.' : ''
+  const exam = lowMidterm == null ? '' : `The midterm score of ${lowMidterm}% is below the ${midtermThreshold}% review threshold.`
+  const why = missing.includes(midterm)
+    ? 'A missing midterm alone puts a student in the High group.'
+    : missing.length > 1 ? 'Two or more missing items qualify for High priority.'
+    : priority === 'High' ? 'Either signal alone would prompt a review. Together they raise the priority to High.'
+    : 'One signal calls for a review.'
+  return <section className="priority-reason">
+    <h3>Why {firstName(student.name)} is here</h3>
+    <p>{exam} {gap} {why}</p>
+  </section>
+}
+
+export function Criteria({ open, change, restore, person }: Modal & {person?:Case}) {
   return <Dialog open={open} onOpenChange={show => change(show ? 'rules' : null)}>
     <DialogContent onCloseAutoFocus={restore} className="rules">
       <DialogHeader>
         <DialogTitle>How priority works</DialogTitle>
         <DialogDescription>We check the last {reviewDays} days of deadlines, from {stamp(start)} up to {stamp(asOf)} in course time. Extensions replace the original deadline.</DialogDescription>
       </DialogHeader>
+      {person?.priority && <PriorityReason person={person}/>}
       <section><h3>High</h3>
         <p>A missing midterm, two or more items marked missing, or a midterm below {midtermThreshold}% alongside a missing item.</p></section>
       <section><h3>Review</h3>
@@ -86,7 +104,8 @@ function BriefForm({ initialGroup, briefScope, ...drafts }: Edits & { initialGro
   </>
 }
 
-export function Actions({ open, change, restore, navigate, jump, review }: Modal & {
+export function Actions({ open, change, restore, navigate, jump, review, hasNext }: Modal & {
+  hasNext: boolean,
   navigate: (mode: Mode, group: string) => void,
   jump: (c: Case) => void, review?: () => void
 }) {
@@ -97,7 +116,7 @@ export function Actions({ open, change, restore, navigate, jump, review }: Modal
       <CommandEmpty>No students or actions found.</CommandEmpty>
       <CommandGroup heading="Quick actions">
         <CommandItem onSelect={() => change('brief')}><ClipboardList/>Create TA brief</CommandItem>
-        {review && <CommandItem onSelect={() => { change(null); review() }}><CheckCheck/>Review and next</CommandItem>}
+        {review && <CommandItem onSelect={() => { change(null); review() }}><CheckCheck/>{hasNext ? 'Review and next' : 'Mark reviewed'}</CommandItem>}
         <CommandItem onSelect={() => change('edits')}><NotebookPen/>Edited drafts</CommandItem>
         <CommandItem onSelect={() => change('schedule')}><CalendarDays/>Course schedule</CommandItem>
         <CommandItem onSelect={() => change('reset')}><RotateCcw/>Reset demo</CommandItem>

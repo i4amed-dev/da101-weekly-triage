@@ -1,4 +1,4 @@
-import { ArrowRight, CircleMinus, Clock3, GraduationCap, Undo2, UserRound, Flag, CircleDot } from 'lucide-react'
+import { ArrowRight, Check, CircleHelp, CircleMinus, Clock3, GraduationCap, Undo2, UserRound, Flag, CircleDot } from 'lucide-react'
 import { Initials } from './Initials.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,9 +8,13 @@ import { reason, shortTitle, suggestion } from './followUp.ts'
 import { midtermThreshold, type Case, type Evidence } from './triage.ts'
 import { asOf, date, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
 
-export function Priority({ person }: { person: Case }) {
+export function Priority({ person, explain }: { person: Case, explain?: () => void }) {
   const level = person.priority
   if (!level) return null
+  if (explain) return <button className={'priority ' + level} onClick={explain}
+    aria-haspopup="dialog" aria-label={level + ' priority. Why this student?'}>
+    {level} <CircleHelp aria-hidden/>
+  </button>
   return <Badge className={'priority ' + level}>
     {level === 'High' ? <Flag aria-hidden fill="currentColor"/> : <CircleDot aria-hidden/>}{level}
   </Badge>
@@ -78,8 +82,8 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
   </li>
 }
 
-export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipient, setRecipient }: Review & Edits & Recipient & {
-  entry: Entry, mode: Mode
+export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipient, setRecipient, explain, hasNext }: Review & Edits & Recipient & {
+  entry: Entry, mode: Mode, explain: () => void, hasNext: boolean
 }) {
   const { person: c, evidence } = entry
   const pending = c.pending.map(e => shortTitle(e.item.title)).join(', ')
@@ -89,12 +93,12 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
       <Initials name={c.student.name}/>
       <div>
         <div className="profile-name">
-          <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c}/>}
+          <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c} explain={explain}/>}
         </div>
         <div className="meta"><b>{c.student.id}</b><span>{c.group.name}</span><span>TA {c.group.ta}</span><span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span></div>
       </div>
       {mode === 'Follow-up' && <Button variant="outline" className="review-button" data-done={done}
-        onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : <>Review &amp; next <ArrowRight/></>}</Button>}
+        onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : hasNext ? <>Review &amp; next <ArrowRight/></> : <><Check/>Mark reviewed</>}</Button>}
     </header>
     <div className="detail-body" tabIndex={mode === 'All students' ? 0 : undefined}
       role="region" aria-label="Student record">
