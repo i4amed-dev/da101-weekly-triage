@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Check, CheckCheck, ChevronsUp, CircleHelp, ClipboardList, Clock3, FileText, GraduationCap, Mail, Minus, Undo2, UserRound } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -23,8 +22,8 @@ export function Priority({ person }: { person: Case }) {
   </Badge>
 }
 
-function FollowUp({ person, ...drafts }: { person: Case } & Edits) {
-  const [recipient, setRecipient] = useState('student')
+type Recipient = { recipient: string, setRecipient: (value: string) => void }
+function FollowUp({ person, recipient, setRecipient, ...drafts }: { person: Case } & Edits & Recipient) {
   return <Tabs value={recipient} onValueChange={setRecipient} className="follow">
     <div className="section-head">
       <h3><Mail/>Suggested follow-up</h3>
@@ -86,7 +85,7 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
   </li>
 }
 
-export function RecordPanel({ entry, mode, reviewed, toggle, edits, save }: Review & Edits & {
+export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipient, setRecipient }: Review & Edits & Recipient & {
   entry: Entry, mode: Mode
 }) {
   const { person: c, evidence } = entry
@@ -124,7 +123,7 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save }: Revi
             : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
         </div>}
       </section>
-      {c.priority && !evidence && <FollowUp person={c} edits={edits} save={save}/>}
+      {c.priority && !evidence && <FollowUp person={c} edits={edits} save={save} recipient={recipient} setRecipient={setRecipient}/>}
       {mode === 'All students' && <section className="record">
         <h3>Other coursework</h3>
         <p>Quiz scores show the best graded attempt per quiz. The lowest quiz is dropped only in the course grade.</p>

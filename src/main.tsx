@@ -1,38 +1,36 @@
 import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowUp, BookOpen, Check, CircleHelp, ClipboardPenLine, FileStack, Inbox, ListFilter, Search, Users, UsersRound, X, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, HardDrive, RotateCcw, NotebookPen, Check, CircleHelp, ClipboardPenLine, FileStack, Inbox, ListFilter, Search, Users, UsersRound, X, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Kbd } from '@/components/ui/kbd'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
-import { Actions, Brief, Criteria, type Overlay } from './Dialogs.tsx'
-import { Portrait, Priority, RecordPanel } from './Record.tsx'
+import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, type Overlay } from './Dialogs.tsx'
+import { Priority, RecordPanel } from './Record.tsx'
 import { asOf, course, date, followUp, grading, initials, keyOf, modes, roster, week, type Entry, type Mode } from './workspace.ts'
 import { reason, shortTitle } from './followUp.ts'
 import type { Case } from './triage.ts'
+import { filters, useDemo, type DemoStore } from './storage.ts'
 import './style.css'
 
 const symbols = [Inbox, ClipboardPenLine, UsersRound]
-const filters = ['All priorities', 'High', 'Review', 'Unreviewed'] as const
+
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const mac = /Mac|iPhone|iPad/.test(navigator.platform)
-function Sidebar({ group, mode, counts, navigate, rules }: {
-  group: string, mode: Mode, counts: number[], navigate: (mode: Mode, group: string) => void, rules: () => void
+function Sidebar({ group, mode, counts, navigate, show, editCount }: {
+  group: string, mode: Mode, counts: number[], navigate: (mode: Mode, group: string) => void, show: (overlay: Overlay) => void, editCount: number
 }) {
   return <aside className="sidebar">
     <div className="brand">
-      <svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
-        <rect width="36" height="36" rx="10" fill="#075e49"/>
-        <path fill="#a4efd4" d="M7 6.5h7.5V18L7 27z"/>
-        <path fill="white" d="M8 29 22 7h8L15.5 29Z"/>
-        <path fill="#a4efd4" d="m19 24 4-6 7 11h-8z"/>
+      <svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+        <path fill="currentColor" d="M1 1H10V15L21 1H32L20 16L32 31H21L10 17V31H1Z"/>
       </svg>
       Kestrel
     </div>
     <div className="course">
-      <div className="course-id"><BookOpen/>{course.code} · {course.term}</div>
+      <div className="course-id">{course.code} · {course.term}</div>
       <strong>{course.title}</strong>
       <div className="weeks" aria-hidden>{Array.from({ length: course.weeks_in_term }, (_, i) =>
         <span key={i} data-past={i < week}/>)}</div>
@@ -46,6 +44,7 @@ function Sidebar({ group, mode, counts, navigate, rules }: {
           <Symbol/>{m} <span className="count">{counts[i]}</span>
         </Button>
       })}
+      <Button variant="ghost" onClick={() => show('edits')}><NotebookPen/>Edited drafts <span className="count">{editCount}</span></Button>
     </nav>
     <div role="group" className="groups" aria-label="Filter by group">
       <h2>Lab groups</h2>
@@ -55,7 +54,10 @@ function Sidebar({ group, mode, counts, navigate, rules }: {
         {g.id === group && <Check className="ml-auto"/>}
       </Button>)}
     </div>
-    <Button variant="ghost" className="how" onClick={rules}><CircleHelp/>How priority works</Button>
+    <div className="utilities">
+      <Button variant="ghost" onClick={() => show('rules')}><CircleHelp/>How priority works</Button>
+      <Button variant="ghost" onClick={() => show('reset')}><RotateCcw/>Reset demo</Button>
+    </div>
     <div className="teacher">
       <Avatar aria-hidden><AvatarFallback>{initials(course.teacher.name)}</AvatarFallback></Avatar>
       <div>{course.teacher.name}<span>Lecturer</span></div>
@@ -63,11 +65,20 @@ function Sidebar({ group, mode, counts, navigate, rules }: {
   </aside>
 }
 
-function Topbar({ open }: { open: (overlay: Overlay) => void }) {
+function Topbar({ open, status }: { open: (overlay: Overlay) => void, status: DemoStore['status'] }) {
+  const labels = {
+    local: 'Saved locally',
+    temporary: 'Storage unavailable. Changes last until refresh.',
+    invalid: 'Saved data unreadable. Reset demo to resume saving.',
+    'reset-failed': 'Reset this tab only. Browser storage blocked.',
+  }
   return <header className="topbar">
     <div><h1>Weekly Triage</h1>
       <time dateTime={asOf}>{date(asOf, true)} · {asOf.slice(11)} course time</time>
     </div>
+    <span className="save-state" role="status" data-local={status === 'local'}>
+      <HardDrive/>{labels[status]}
+    </span>
     <Button variant="outline" onClick={() => open('actions')} aria-keyshortcuts="Meta+k Control+k">
       <Zap/>Quick actions<Kbd>{mac ? '⌘ K' : 'Ctrl K'}</Kbd>
     </Button>
@@ -99,7 +110,7 @@ function Queue({ entries, current, choose, reviewed, list }: {
             choose(keyOf(entries[next]))
             list.current!.querySelectorAll('button')[next].focus()
           }}>
-          <Portrait person={person} reviewed={done}/>
+          <span aria-hidden className="rank">{done ? <Check/> : String(i+1).padStart(2,'0')}</span>
           <span className="student-copy">
             <span className="identity"><strong>{person.student.name}</strong><span>{person.group.name}</span></span>
             <span className="reason">{evidence
@@ -115,10 +126,23 @@ function Queue({ entries, current, choose, reviewed, list }: {
 }
 
 function App() {
-  const [group, setGroup] = useState('')
-  const [mode, setMode] = useState<Mode>('Follow-up')
-  const [selection, setSelection] = useState('')
-  const [edits, setEdits] = useState<Record<string,string>>({})
+  const demo = useDemo()
+  return <Workspace key={demo.generation} demo={demo}/>
+}
+
+function Workspace({demo}: { demo: DemoStore }) {
+  const { location: {group, mode, selection, filter, recipient}, edits, save, update } = demo
+  const reviewed = new Set(demo.reviewed)
+  const [briefKey, setBriefKey] = useState('')
+  const [resetNotice, setResetNotice] = useState(demo.generation > 0)
+  const editCount = Object.keys(edits).length
+  const choose = (id: string, type='student') => update({}, {selection:id, recipient:type})
+  useEffect(() => {
+    if (!demo.generation) return
+    requestAnimationFrame(focusCurrent)
+    const timer = window.setTimeout(() => setResetNotice(false), 3200)
+    return () => window.clearTimeout(timer)
+  }, [demo.generation])
   const [overlay, setOverlay] = useState<Overlay>(null)
   const activeDialog = useRef<Overlay>(null)
   const focusOrigin = useRef<HTMLElement | null>(null)
@@ -126,6 +150,7 @@ function App() {
 
   function show(value: Overlay) {
     if (value && !activeDialog.current) focusOrigin.current = document.activeElement as HTMLElement
+    if (value !== 'brief') setBriefKey('')
     activeDialog.current = value
     setOverlay(value)
   }
@@ -142,8 +167,6 @@ function App() {
   }
 
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<string>(filters[0])
-  const [reviewed, setReviewed] = useState(new Set<string>())
   const [last, setLast] = useState<Case>()
   const list = useRef<HTMLOListElement>(null)
   const match = (c: Case) => !group || c.group.id === group
@@ -159,20 +182,32 @@ function App() {
   const current = entries.find(e => keyOf(e) === selection) ?? entries[0]
   const visible = queues['Follow-up']
   const completed = visible.filter(e => reviewed.has(e.person.student.id)).length
-  const drafts = { edits, save: (id: string, text: string) => setEdits(prev => ({...prev, [id]:text})) }
+  const drafts = { edits, save }
 
   function clear() {
     setQuery('')
-    setFilter(filters[0])
+    update({}, {filter:filters[0], recipient:'student'})
   }
-  function navigate(m: Mode, g: string, target = current?.person) {
-    clear()
+  function navigate(m: Mode, g: string, target = current?.person, type = 'student') {
+    setQuery('')
     setLast(undefined)
-    setMode(m)
-    setGroup(g)
     const keep = target && (!g || target.group.id === g)
     const key = keep && m === 'Needs grading' ? grading.find(e => e.person === target) : undefined
-    setSelection(key ? keyOf(key) : keep ? target.student.id : '')
+    update({}, {
+      mode:m, group:g, filter:filters[0], recipient:type,
+      selection:key ? keyOf(key) : keep ? target.student.id : '',
+    })
+  }
+  function openDraft(id: string) {
+    if (id.startsWith('brief-')) {
+      setBriefKey(id)
+      show('brief')
+      return
+    }
+    const [student, type] = id.split('-')
+    navigate('Follow-up', '', followUp.find(c => c.student.id === student), type)
+    focusResult.current = true
+    show(null)
   }
   function focusCurrent() {
     const target = list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
@@ -181,18 +216,18 @@ function App() {
   }
   function toggle(c: Case) {
     const updated = new Set(reviewed)
+    let selected = c.student.id
     if (updated.has(c.student.id)) {
       updated.delete(c.student.id)
       setLast(undefined)
-      setSelection(c.student.id)
     } else {
       updated.add(c.student.id)
       setLast(c)
       const index = entries.findIndex(e => e.person === c)
       const next = [...entries.slice(index+1), ...entries.slice(0,index)].find(e => !updated.has(e.person.student.id))
-      if (next) setSelection(keyOf(next))
+      if (next) selected = keyOf(next)
     }
-    setReviewed(updated)
+    update({ reviewed:[...updated] }, {selection:selected, recipient:'student'})
     requestAnimationFrame(focusCurrent)
   }
 
@@ -215,14 +250,14 @@ function App() {
 
   return <TooltipProvider delayDuration={400}>
     <div className="desk">
-      <Sidebar {...{group, mode, navigate}} counts={modes.map(m => queues[m].length)} rules={() => show('rules')}/>
-      <Topbar open={show}/>
+      <Sidebar {...{group, mode, navigate, show, editCount}} counts={modes.map(m => queues[m].length)}/>
+      <Topbar open={show} status={demo.status}/>
       <main className="workspace">
         <section className="queue" aria-label="Student queue">
           <div className="queue-top">
             <div className="section-head">
               <h2>{mode} <span className="count">{entries.length}</span></h2>
-              {mode === 'Follow-up' && <Select value={filter} onValueChange={f => { setFilter(f); setLast(undefined) }}>
+              {mode === 'Follow-up' && <Select value={filter} onValueChange={f => { update({}, {filter:f, recipient:'student'}); setLast(undefined) }}>
                 <SelectTrigger size="sm" className="filter" aria-label="Filter by priority or review status">
                   <ListFilter/>{filter}
                 </SelectTrigger>
@@ -240,26 +275,30 @@ function App() {
               {query && <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={() => setQuery('')}><X/></Button>}
             </div>
           </div>
-          <Queue key={mode + group + filter} {...{entries, current, reviewed, list}} choose={setSelection}/>
+          <Queue key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
           <footer id="queue-help">
             {mode === 'Follow-up' && <div className="progress">
               <div className="track"><i style={{ transform: `scaleX(${completed / (visible.length || 1)})` }}/></div>
               <span>{completed} of {visible.length} reviewed</span>
             </div>}
-            {last ? <div className="undo" role="status">
+            {resetNotice && !last ? <div className="undo" role="status">Demo reset</div> : last ? <div className="undo" role="status">
               <Check/> {last.student.name} reviewed
               <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
             </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Move through queue</div>}
           </footer>
         </section>
         <span role="status" className="sr-only">{entries.length} results. {current?.person.student.name}</span>
-        {current ? <RecordPanel key={mode + keyOf(current)} entry={current} {...{mode, reviewed, toggle, ...drafts}}/>
+        {current ? <RecordPanel key={mode + keyOf(current)} entry={current} recipient={recipient} setRecipient={type => choose(keyOf(current), type)}
+          {...{mode, reviewed, toggle, ...drafts}}/>
           : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
             <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
       </main>
     </div>
+    <ResetDemo open={overlay === 'reset'} change={show} restore={restore} count={editCount} reviews={reviewed.size} reset={demo.reset}/>
+    <EditedDrafts open={overlay === 'edits'} change={show} restore={restore} edits={edits} go={openDraft}/>
     <Criteria open={overlay === 'rules'} change={show} restore={restore}/>
-    <Brief open={overlay === 'brief'} change={show} restore={restore} initialGroup={group || current?.person.group.id || course.groups[0].id} {...drafts}/>
+    <Brief open={overlay === 'brief'} change={show} restore={restore} briefScope={briefKey.split('-')[2] || 'all'}
+      initialGroup={briefKey.split('-')[1] || group || current?.person.group.id || course.groups[0].id} {...drafts}/>
     <Actions open={overlay === 'actions'} change={show} restore={restore}
       navigate={(m,g) => { focusResult.current = true; navigate(m,g) }}
       jump={c => { focusResult.current = true; navigate(c.priority ? 'Follow-up' : 'All students', '', c) }}

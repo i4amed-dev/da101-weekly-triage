@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ArrowUpRight, RotateCcw, NotebookPen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { CheckCheck, ClipboardList, Info, Layers, UserRound, UsersRound } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
@@ -8,7 +10,7 @@ import { Composer } from './Composer.tsx'
 import { midtermThreshold, reviewDays, type Case } from './triage.ts'
 import { asOf, briefFor, course, modes, roster, stamp, start, total, week, type Edits, type Mode } from './workspace.ts'
 
-export type Overlay = 'actions' | 'rules' | 'brief' | null
+export type Overlay = 'actions' | 'rules' | 'brief' | 'reset' | 'edits' | null
 type Change = (value: Overlay) => void
 interface Modal { open: boolean, change: Change, restore: (event: Event) => void }
 
@@ -33,8 +35,8 @@ export function Criteria({ open, change, restore }: Modal) {
   </Dialog>
 }
 
-export function Brief({ open, change, restore, initialGroup, ...drafts }: Edits & Modal & {
-  initialGroup: string
+export function Brief({ open, change, restore, initialGroup, briefScope, ...drafts }: Edits & Modal & {
+  initialGroup: string, briefScope: string
 }) {
   return <Dialog open={open} onOpenChange={show => change(show ? 'brief' : null)}>
     <DialogContent onCloseAutoFocus={restore} className="brief sm:max-w-xl">
@@ -42,14 +44,14 @@ export function Brief({ open, change, restore, initialGroup, ...drafts }: Edits 
         <DialogTitle>Create TA brief</DialogTitle>
         <DialogDescription>Draft a private note for one lab with student names and topics.</DialogDescription>
       </DialogHeader>
-      <BriefForm initialGroup={initialGroup} {...drafts}/>
+      <BriefForm initialGroup={initialGroup} briefScope={briefScope} {...drafts}/>
     </DialogContent>
   </Dialog>
 }
 
-function BriefForm({ initialGroup, ...drafts }: Edits & { initialGroup: string }) {
+function BriefForm({ initialGroup, briefScope, ...drafts }: Edits & { initialGroup: string, briefScope: string }) {
   const [groupId, setGroup] = useState(initialGroup)
-  const [scope, setScope] = useState('all')
+  const [scope, setScope] = useState(briefScope)
   const { cases, group, text } = briefFor(groupId, scope === 'high')
   const id = `brief-${groupId}-${scope}`
   return <>
@@ -83,6 +85,8 @@ export function Actions({ open, change, restore, navigate, jump, review }: Modal
       <CommandGroup heading="Quick actions">
         <CommandItem onSelect={() => change('brief')}><ClipboardList/>Create TA brief</CommandItem>
         {review && <CommandItem onSelect={() => { change(null); review() }}><CheckCheck/>Review and next</CommandItem>}
+        <CommandItem onSelect={() => change('edits')}><NotebookPen/>Edited drafts</CommandItem>
+        <CommandItem onSelect={() => change('reset')}><RotateCcw/>Reset demo</CommandItem>
         <CommandItem onSelect={() => change('rules')}><Info/>How priority works</CommandItem>
       </CommandGroup>
       <CommandGroup heading="Queues">
@@ -102,4 +106,49 @@ export function Actions({ open, change, restore, navigate, jump, review }: Modal
     </CommandList>
     <div className="palette-help"><Kbd>↑</Kbd><Kbd>↓</Kbd> Navigate <Kbd>Enter</Kbd> Select <Kbd>Esc</Kbd> Close</div>
   </CommandDialog>
+}
+
+export function ResetDemo({open, change, restore, reset, count, reviews}: Modal & {
+  reset: () => void, count: number, reviews: number
+}) {
+  return <Dialog open={open} onOpenChange={show => change(show ? 'reset' : null)}>
+    <DialogContent className="reset-dialog sm:max-w-md" onCloseAutoFocus={restore}>
+      <DialogHeader>
+        <DialogTitle>Reset this demo?</DialogTitle>
+        <DialogDescription>
+          {count || reviews ? `Clear ${reviews} review ${reviews === 1 ? 'mark' : 'marks'} and ${count} edited ${count === 1 ? 'draft' : 'drafts'} from this browser, including open tabs. ` : ''}
+          Return to the original queue, filters and suggested messages. The course data stays unchanged.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => change(null)}>Cancel</Button>
+        <Button variant="destructive" onClick={reset}><RotateCcw/>Reset demo</Button>
+      </div>
+    </DialogContent>
+  </Dialog>
+}
+
+export function EditedDrafts({open, change, restore, edits, go}: Modal & {
+  edits: Record<string,string>, go: (key: string) => void
+}) {
+  return <Dialog open={open} onOpenChange={show => change(show ? 'edits' : null)}>
+    <DialogContent className="edits-dialog" onCloseAutoFocus={restore}>
+      <DialogHeader>
+        <DialogTitle>Edited drafts</DialogTitle>
+        <DialogDescription>Pick up an edit or restore its original wording in the editor. Nothing has been sent.</DialogDescription>
+      </DialogHeader>
+      {Object.keys(edits).length === 0
+        ? <p className="text-sm py-4">Student messages, TA notes and lab briefs appear here as you edit them.</p>
+        : <ul>{Object.entries(edits).map(([key,text]) => {
+          const [id, kind, scope] = key.split('-')
+          const person = roster.find(c => c.student.id === id)
+          const group = course.groups.find(g => g.id === kind)
+          const title = person ? person.student.name + (kind === 'ta' ? ' · TA note' : ' · Student')
+            : group?.name + ' · TA brief · ' + (scope === 'high' ? 'High only' : 'High and Review')
+          return <li key={key}><button onClick={() => go(key)}>
+            <span><strong>{title}</strong><small>{text.trim() || 'Empty draft'}</small></span><ArrowUpRight/>
+          </button></li>
+        })}</ul>}
+    </DialogContent>
+  </Dialog>
 }
