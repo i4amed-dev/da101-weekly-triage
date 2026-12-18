@@ -175,7 +175,9 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .queue ol:not(.grouped) .student { min-height:68px }
 .tier { display:flex;align-items:center;height:clamp(34px,5.35dvh,58px);padding:4px 14px 0;gap:12px;font-size:12px;font-weight:580;letter-spacing:-.005em;color:var(--gray) }
 .tier::after { content:""; flex:1; height:1px; background:var(--line) }
-.tier.High { color:var(--primary) }
+.tier[data-priority=High] { color:var(--primary) }
+.queue ol[data-roster=true] .student { min-height:clamp(55px,6.8dvh,64px) }
+.queue ol[data-roster=true] .reason { font-variant-numeric:tabular-nums }
 .student { position:relative; width:100%; min-height:clamp(56px,calc((100dvh - var(--bar) - 28dvh - 87px) / 7),88px); padding:7px 14px; border-radius:9px; gap:7px; text-align:left }
 .student-copy { display:grid; gap:3px; min-width:0; flex:1 }
 .identity { justify-content:space-between; gap:5px; line-height:1.45 }
@@ -186,13 +188,15 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .reason abbr { text-decoration:none; font-variant-numeric:tabular-nums }
 .student[data-reviewed=true]:not([aria-pressed=true]) { color:#686467 }
 .student-copy .reviewed { margin-left:auto; width:16px; height:16px; color:#56716a; stroke-width:2; animation:mark-in 160ms var(--ease-snap) }
-.student[aria-pressed=true] { background:white; color:var(--primary); box-shadow:0 1px 3px #3622180b,0 0 0 1px #e6e2de }
+.student[aria-pressed=true] { background:#eee8e7; color:#6f2235 }
 .student[aria-pressed=true] .reason { color:#5d5557 }
 .student[aria-pressed=true] strong { font-weight:600 }
-.student[aria-pressed=true]:hover { box-shadow:0 1px 4px #3622180f,0 0 0 1px #d9d2ce }
-.student .priority,.due { box-shadow:none; background:none; padding:0; font-size:12px; border:none }
+.student[aria-pressed=true]:hover { background:#ebe3e2 }
+.student:focus-visible { outline:2px solid transparent; outline-offset:-2px }
+[data-input=keyboard] .student:focus-visible { box-shadow:inset 3px 0 var(--primary) }
+@media (forced-colors:active) { .student:focus-visible { outline-color:Highlight } }
 .priority.High { color:var(--primary) }
-.student .priority,.student .due { margin-left:auto; font-size:11.5px; flex-shrink:0 }
+.student .due { margin-left:auto; font-size:11.5px; flex-shrink:0 }
 .priority.Review { color:#825418 }
 .queue footer { gap:10px; border-top:1px solid var(--line); padding-inline:var(--pad) calc(var(--pad) - 10px);font-size:13px;color:var(--gray); font-variant-numeric:tabular-nums }
 .queue footer > button { margin-left:auto; flex-shrink:0; color:#4c4647; font-size:13px }
@@ -228,7 +232,6 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .detail-body { position:relative; overflow:auto; overscroll-behavior:contain; padding:3px 12px 24px; margin-inline:-12px }
 .detail-body:focus-visible { outline-offset:-1px }
 .section-head { justify-content:space-between; gap:8px }
-.section-head > span { color:var(--gray); font-size:13px }
 .recent .section-head { margin-right:-10px }
 .section-head button {
   font-size:13px; color:var(--gray); padding-inline:10px;
@@ -454,7 +457,7 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   .queue ol { padding-bottom:2px }
 }
 @keyframes record-in { from { opacity:.62 } }
-@keyframes mark-in { from { opacity:0; transform:scale(.65) } }
+@keyframes mark-in { from { opacity:0 } }
 .detail-body,.follow [data-slot=tabs-content],.undo { animation:record-in 145ms var(--ease-snap) }
 [data-slot=dialog-content],[data-slot=dialog-overlay] { animation-timing-function:var(--ease-snap); animation-duration:.16s; --tw-enter-scale:1; --tw-exit-scale:1 }
 [data-slot=dialog-content][data-state=closed],[data-slot=dialog-overlay][data-state=closed] { animation-duration:.105s }

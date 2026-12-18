@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { assess } from './draftCoach.ts'
-import { ArrowRight, Check, PenLine, CircleHelp, Undo2, Flag, CircleDot } from 'lucide-react'
+import { ArrowRight, Check, PenLine, CircleHelp, Undo2 } from 'lucide-react'
 import type { Overlay } from './Dialogs.tsx'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -12,16 +11,13 @@ import { CourseResult, byDeadline } from './Results.tsx'
 import { type Case, type Evidence } from './triage.ts'
 import { asOf, date, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
 
-export function Priority({ person, explain }: { person: Case, explain?: () => void }) {
+function Priority({ person, explain }: { person: Case, explain: () => void }) {
   const level = person.priority
   if (!level) return null
-  if (explain) return <button className={'priority ' + level} onClick={explain}
+  return <button className={'priority ' + level} onClick={explain}
     aria-haspopup="dialog" aria-label={level + ' priority. Why this student?'}>
     {level === 'High' ? 'High priority' : 'Review'} <CircleHelp aria-hidden/>
   </button>
-  return <Badge className={'priority ' + level}>
-    {level === 'High' ? <Flag aria-hidden fill="currentColor"/> : <CircleDot aria-hidden/>}{level}
-  </Badge>
 }
 
 function NextStep({person, ta}: {person: Case, ta:boolean}) {
@@ -84,12 +80,10 @@ function FollowUp({ person, recipient, setRecipient, open, show, restore, ...dra
   </Dialog>
 }
 
-function WorkRow({ evidence: e, full = false, selected, showTime = false }: {
-  evidence: Evidence, full?: boolean, selected?: boolean, showTime?: boolean
-}) {
+function workNote(e:Evidence, full=false) {
   const category = e.item.category
   const graded = e.state === 'graded'
-  const detail = [
+  return [
     e.extended && 'Extended to ' + stamp(e.due),
     e.extended && e.timing,
     e.makeUp && 'Make-up on ' + date(e.makeUp),
@@ -98,6 +92,12 @@ function WorkRow({ evidence: e, full = false, selected, showTime = false }: {
     full && category === 'quiz' && graded && 'Best graded attempt',
     !e.item.counts_toward_grade && 'Practice only',
   ].filter(Boolean).join(' · ')
+}
+
+function WorkRow({ evidence: e, full = false, selected, showTime = false }: {
+  evidence: Evidence, full?: boolean, selected?: boolean, showTime?: boolean
+}) {
+  const detail = workNote(e, full)
   const [title, subtitle] = e.item.title.split(' - ')
   return <li className="work" aria-current={selected || undefined}>
     <div>{title}{subtitle && <span> · {subtitle}</span>}{detail && <small>{detail}</small>}</div>
@@ -106,9 +106,11 @@ function WorkRow({ evidence: e, full = false, selected, showTime = false }: {
   </li>
 }
 
-function Recent({ person }:{person:Case}) {
+function Recent({ person, roster }:{person:Case, roster:boolean}) {
   const missing = person.missing.length
   const ordered = byDeadline(person)
+  const notes = ordered.map(e => ({ id:e.item.id, title:shortTitle(e.item.title), note:workNote(e) }))
+    .filter(item => item.note)
   const [open, setOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const [chosen, setChosen] = useState<string>()
@@ -122,7 +124,7 @@ function Recent({ person }:{person:Case}) {
   }
   return <section className="recent">
     <div className="section-head">
-      <h3>Coursework <span className="sr-only">{date(start)} – {date(asOf)}</span></h3>
+      <h3>{roster ? 'Recent coursework' : 'Coursework'} <span className="sr-only">{date(start)} – {date(asOf)}</span></h3>
       <Dialog open={open} onOpenChange={setOpen}>
         <Button variant="ghost" size="sm" aria-label="Coursework details" aria-haspopup="dialog"
           onClick={event => inspect(event.currentTarget)}>Details</Button>
@@ -139,7 +141,7 @@ function Recent({ person }:{person:Case}) {
             <ul>{ordered.map(e => <WorkRow key={e.item.id} evidence={e} showTime selected={e.item.id === chosen}/>)}</ul>
             <div className="context">Last active {stamp(person.student.last_active_at)}. {missing > 0 && 'No reason is recorded for the missing work.'}</div>
           </section>
-          <p>{suggestion(person,false).action}</p>
+          {person.priority && <p>{suggestion(person,false).action}</p>}
         </DialogContent>
       </Dialog>
     </div>
@@ -163,6 +165,7 @@ function Recent({ person }:{person:Case}) {
         </li>
       )}
     </ol>
+    {notes.map(item => <p className="context" key={item.id}>{item.title} · {item.note}</p>)}
   </section>
 }
 
@@ -170,7 +173,6 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
   entry: Entry, mode: Mode, explain: () => void, hasNext: boolean
 }) {
   const { person: c, evidence } = entry
-  const pending = c.pending.map(e => shortTitle(e.item.title)).join(', ')
   const done = reviewed.has(c.student.id)
   return <article className="detail" data-follow={mode === 'Follow-up'} aria-labelledby="student-name">
     <header className="profile">
@@ -192,17 +194,10 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
           ? 'This came in early. Prioritize work that’s already due.' : 'Return feedback this week before the next assignment.'}</p>
         <p>{c.priority ? 'There’s a separate follow-up for ' + reason(c).toLowerCase() + '.' : 'No outreach needed for this submission.'}</p>
       </section>}
-      {mode === 'Follow-up' ? <Recent person={c}/> : <section className="evidence">
-        <div className="section-head">
-          <h3>{evidence ? 'Submission' : 'Recent coursework'}</h3>
-          {!evidence && <span>{date(start)} – {date(asOf)}</span>}
-        </div>
-        <ul>{(evidence ? [evidence] : c.recent).map(e => <WorkRow key={e.item.id} evidence={e}/>)}</ul>
-        {!evidence && <div className="context">
-          <span>Last active {stamp(c.student.last_active_at)}. {pending ? pending + ' awaits grading.'
-            : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
-        </div>}
-      </section>}
+      {evidence ? <section className="evidence">
+        <h3>Submission</h3>
+        <ul><WorkRow evidence={evidence}/></ul>
+      </section> : <Recent person={c} roster={mode === 'All students'}/>}
       {c.priority && !evidence && <section className="next-step">
         <h3>Next step</h3>
         <p><NextStep person={c} ta={false}/></p>

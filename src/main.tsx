@@ -7,7 +7,7 @@ import { CourseHeader, GroupPicker, Dateline, BriefButton, Progress } from './Co
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
 import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
-import { Priority, RecordPanel } from './Record.tsx'
+import { RecordPanel } from './Record.tsx'
 import { asOf, course, date, followUp, grading, keyOf, modes, roster, type Entry, type Mode } from './workspace.ts'
 import { firstName, reason, shortTitle } from './followUp.ts'
 import type { Case } from './triage.ts'
@@ -17,23 +17,24 @@ import './style.css'
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-function Queue({ entries, current, choose, reviewed, list, showID, grouped, allGroups }: {
-  entries: Entry[], current?: Entry, showID: boolean, grouped: boolean, allGroups: boolean, choose: (key: string) => void,
+function Queue({ entries, current, choose, reviewed, list, mode, allGroups }: {
+  entries: Entry[], current?: Entry, mode: Mode, allGroups: boolean, choose: (key: string) => void,
   reviewed: Set<string>, list: RefObject<HTMLOListElement | null>
 }) {
+  const grouped = mode !== 'Needs grading'
+  const rosterView = mode === 'All students'
   const index = current ? entries.indexOf(current) : -1
   useEffect(() => {
-    list.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    list.current?.querySelector('[aria-pressed=true]')?.parentElement?.scrollIntoView({ block: 'nearest' })
   }, [index, list, current?.person, current?.evidence])
-  return <ol className={grouped ? "grouped" : undefined} ref={list} aria-label="Students" aria-describedby="queue-help">
+  return <ol className={grouped ? "grouped" : undefined} data-roster={rosterView} ref={list} aria-label="Students" aria-describedby="queue-help">
     {entries.map((entry, i) => {
       const { person, evidence } = entry
       const done = !evidence && reviewed.has(person.student.id)
       const heading = grouped && person.priority !== entries[i-1]?.person.priority
+      const tier = person.priority === 'High' ? 'High priority' : person.priority ?? 'Other students'
       return <li key={keyOf(entry)}>
-        {heading && <div className={'tier ' + person.priority} aria-hidden>
-          {person.priority === 'High' ? 'High priority' : 'Review'}
-        </div>}
+        {heading && <div className="tier" data-priority={person.priority} aria-hidden>{tier}</div>}
         <button className="student" data-reviewed={done} aria-pressed={current === entry} tabIndex={current === entry ? 0 : -1}
           onClick={() => choose(keyOf(entry))}
           onKeyDown={event => {
@@ -49,18 +50,17 @@ function Queue({ entries, current, choose, reviewed, list, showID, grouped, allG
             <span className="identity">
               <strong>{person.student.name}</strong>
               {evidence && <span className="due" data-early={evidence.due > asOf}>{evidence.due > asOf ? 'Early' : 'Pending'}</span>}
-              {showID && <Priority person={person}/>}
               {done && <Check className="reviewed" aria-hidden/>}
             </span>
             <span className="reason">
-              {grouped && allGroups && <><abbr aria-label={person.group.name}>{person.group.id}</abbr> · </>}
+              {mode === 'Follow-up' && allGroups && <><abbr aria-label={person.group.name}>{person.group.id}</abbr> · </>}
               {evidence
                 ? shortTitle(evidence.item.title) + ' · ' + date(evidence.row!.submitted_at!) + ' · ' + person.group.id
-                : showID ? person.student.id + ' · ' + person.group.name : reason(person)}
+                : rosterView ? person.student.id + (allGroups ? ' · ' + person.group.name : '') : reason(person)}
             </span>
           </span>
           {done && <span className="sr-only">Reviewed</span>}
-          {grouped && <span className="sr-only">{person.priority}</span>}
+          {grouped && <span className="sr-only">{tier}</span>}
         </button>
       </li>
     })}
@@ -251,7 +251,7 @@ function Workspace({demo}: { demo: DemoStore }) {
             </div>
             <GroupPicker {...{group,mode,navigate}}/>
           </div>
-          <Queue allGroups={!group} grouped={mode === 'Follow-up'} showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
+          <Queue allGroups={!group} mode={mode} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
           <footer id="queue-help">
             <span className="sr-only">Use the up and down arrows to move between students.</span>
             {mode === 'Follow-up' ? <Progress completed={completed} total={visible.length}

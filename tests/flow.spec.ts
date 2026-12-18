@@ -1059,3 +1059,48 @@ test('coursework reserves one accent for current concerns and keeps its columns 
   await expect(page.locator('.record [data-status=missing]').first()).toBeAttached()
   await expect(page.locator('.record [data-attention]')).toHaveCount(0)
 })
+
+test('roster groups priorities once and aligns completed reviews without a double focus border', async ({page}) => {
+  const rows = page.locator('.student')
+  for (const name of ['Nour','Ivan','Lea','Milica']) {
+    await rows.filter({hasText:name}).click()
+    await page.getByRole('button',{name:'Review & next'}).click()
+  }
+  await page.getByRole('button',{name:/Roster 31/}).click()
+  await expect(page.locator('.queue .tier')).toHaveText(['High priority','Review','Other students'])
+  await expect(rows.locator('svg')).toHaveCount(4)
+  await expect(rows.locator('.reviewed')).toHaveCount(4)
+  await expect(rows.locator('[data-slot=badge]')).toHaveCount(0)
+  await expect(rows.nth(1)).toHaveAccessibleName(/Ivan Sokolov.*Reviewed.*High priority/)
+  const ivan = rows.nth(1)
+  for (const [width,height] of [[620,720],[655,815],[906,828],[1280,720]]) {
+    await page.setViewportSize({width,height})
+    const metrics = () => rows.evaluateAll(items => items.map(row => {
+      const {height,x,y} = row.getBoundingClientRect()
+      const check = row.querySelector('svg')?.getBoundingClientRect()
+      return {height,x,y,right:check?.right, overflow:row.scrollWidth>row.clientWidth || row.scrollHeight>row.clientHeight}
+    }))
+    await rows.first().click()
+    const layout = await metrics()
+    expect(layout).toHaveLength(31)
+    expect(layout.some(row => row.overflow)).toBe(false)
+    expect(new Set(layout.map(row=>row.height)).size).toBe(1)
+    expect(new Set(layout.filter(row=>row.right).map(row=>row.right)).size).toBe(1)
+    await page.keyboard.press('ArrowDown')
+    await expect(ivan).toBeFocused()
+    await expect(ivan).not.toHaveCSS('box-shadow','none')
+    expect(await metrics()).toEqual(layout)
+    await ivan.click()
+    await expect(ivan).toHaveCSS('box-shadow','none')
+    expect(await metrics()).toEqual(layout)
+    await expect(page.locator('.marksheet svg')).toHaveCount(0)
+    await expect(page.locator('.marksheet [data-attention]')).toHaveText(['Missing','Missing','Graded Low · 45%'])
+  }
+  await page.getByRole('button',{name:/Group 1 Tue/}).click()
+  await expect(rows.locator('.reason').first()).toHaveText('S010')
+  await rows.filter({hasText:'Ivan'}).click()
+  await page.keyboard.press('End')
+  await expect(rows.last()).toBeInViewport({ratio:0.99})
+  await page.keyboard.press('Home')
+  await expect(page.locator('.queue .tier').first()).toBeInViewport({ratio:0.99})
+})
