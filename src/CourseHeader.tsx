@@ -2,7 +2,7 @@ import { ChevronDown, CircleHelp, Command, RotateCcw, CalendarDays, Check, Files
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Wordmark } from './Institution.tsx'
-import { asOf, date, course, modes, week, type Mode } from './workspace.ts'
+import { asOf, date, course, modes, queueLabel, week, type Mode } from './workspace.ts'
 import type { Overlay } from './Dialogs.tsx'
 import type { DemoStore } from './storage.ts'
 
@@ -22,9 +22,9 @@ export function CourseHeader({group, mode, navigate, counts, editCount, show, st
   return <header className="masthead">
     <Wordmark/><span className="sr-only">Faculty portal</span>
     <nav aria-label="Queues">
-      {modes.map((m,i) => <button key={m} aria-label={m + ' ' + counts[i]} aria-pressed={m === mode}
+      {modes.map((m,i) => <button key={m} aria-pressed={m === mode}
         onClick={() => navigate(m,group)}>
-        {['Follow-up','Grading','Roster'][i]} <span>{counts[i]}</span>
+        {queueLabel[m]} <span>{counts[i]}</span>
       </button>)}
       <button onClick={() => show('edits')} aria-label={'Edited Drafts ' + editCount}>
         Drafts <span className={editCount === 0 ? 'zero' : ''}>{editCount}</span>
@@ -37,13 +37,9 @@ export function CourseHeader({group, mode, navigate, counts, editCount, show, st
         ['rules', 'How priority works', CircleHelp],
         ['reset', 'Reset demo', RotateCcw],
       ] as const).map(([action, label, Icon]) =>
-        <Tooltip key={action}>
-          <TooltipTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label={label} onClick={() => show(action)}
-              aria-keyshortcuts={action === 'actions' ? 'Meta+k Control+k' : undefined}><Icon/></Button>
-          </TooltipTrigger>
-          <TooltipContent>{label}{action === 'actions' && (mac ? '  ⌘ K' : '  Ctrl K')}</TooltipContent>
-        </Tooltip>)}
+        <Button key={action} size="icon-sm" variant="ghost" aria-label={label} onClick={() => show(action)}
+          data-tip={label + (action === 'actions' ? (mac ? '  ⌘ K' : '  Ctrl K') : '')}
+          aria-keyshortcuts={action === 'actions' ? 'Meta+k Control+k' : undefined}><Icon/></Button>)}
       <span className="lecturer" title={course.teacher.name}>{course.teacher.name.split(' ').map(part => part[0]).join('')}</span>
     </div>
   </header>
@@ -65,9 +61,10 @@ export function GroupPicker({group, mode, navigate}:Navigation) {
 
 export function Dateline({show}:{show:Open}) {
   return <div className="dateline">
-    <button className="course" aria-haspopup="dialog" onClick={() => show('schedule')}
-      aria-label={`Open course schedule ${course.code} ${course.title}, week ${week} of ${course.weeks_in_term}`}>
-      <CalendarDays/>{course.code}<span>Week {week}</span><ChevronDown/>
+    <button className="course" aria-haspopup="dialog" onClick={() => show('schedule')}>
+      <span className="sr-only">Open course schedule </span>
+      <CalendarDays/>{course.code} <span className="week">Week {week}</span><ChevronDown/>
+      <span className="sr-only"> of {course.weeks_in_term}, {course.title}</span>
     </button>
     <time dateTime={asOf}>{date(asOf,true)} · {asOf.slice(11)} course time</time>
   </div>

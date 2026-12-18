@@ -7,6 +7,11 @@ export const total = data.students.length
 export const { roster, followUp, grading, start } = triage(data)
 export const modes = ['Follow-up', 'Needs grading', 'All students'] as const
 export type Mode = typeof modes[number]
+export const queueLabel: Record<Mode, string> = {
+  'Follow-up': 'Follow-up',
+  'Needs grading': 'Grading',
+  'All students': 'Roster',
+}
 export interface Entry { person: Case, evidence?: Evidence }
 export type Edits = { edits: Record<string, string>, save: (key: string, text: string) => void }
 export type Review = { reviewed: Set<string>, toggle: (person: Case) => void }

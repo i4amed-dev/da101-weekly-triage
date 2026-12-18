@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, Copy, RotateCcw, Undo2 } from 'lucide-react'
+import { Check, Copy, RotateCcw, Sparkles, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -8,7 +8,7 @@ import type { Case } from './triage.ts'
 import type { Edits } from './workspace.ts'
 
 export function Composer({ original, label = 'Follow-up draft', id, edits, save, coach, brief = false }:
-  Edits & { original: string, label?: string, id: string, brief?: boolean, coach?: {person: Case, ta: boolean} }) {
+  Edits & { original: string, label?: string, id: string, brief?: boolean, coach?: {person: Case, ta: boolean, preview:boolean, setPreview:(preview:boolean) => void} }) {
   const field = useRef<HTMLTextAreaElement>(null)
   const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
   const [undo, setUndo] = useState<{ text:string, label:'Undo reset' | 'Undo rewrite' }>()
@@ -43,6 +43,13 @@ export function Composer({ original, label = 'Follow-up draft', id, edits, save,
       field.current?.select()
     }
   }
+  if (coach?.preview) return <Assistant {...coach} value={value}
+    cancel={() => coach.setPreview(false)}
+    apply={text => {
+      edit(text)
+      setUndo({text:value, label:'Undo rewrite'})
+      coach.setPreview(false)
+    }}/>
   return <div className="composer" data-copy={status}>
     <Textarea ref={field} aria-label={label} spellCheck="false" value={value}
       onChange={e => edit(e.target.value)} />
@@ -60,7 +67,7 @@ export function Composer({ original, label = 'Follow-up draft', id, edits, save,
           onClick={() => { edit(original); setUndo({text:value, label:'Undo reset'}); field.current?.focus() }}><RotateCcw/></Button></TooltipTrigger>
         <TooltipContent>Reset draft</TooltipContent>
       </Tooltip>}
-      {coach && <Assistant {...coach} value={value} apply={text => { edit(text); setUndo({text:value, label:'Undo rewrite'}) }}/>}
+      {coach && <Button className="assist" variant="ghost" onClick={() => coach.setPreview(true)}><Sparkles/>AI assist</Button>}
       <Button className="copy" onClick={copy} disabled={!value.trim() || status === 'copying'}>
         <span className="symbol"><Copy/><Check/></span>
         {status === 'copied' ? 'Copied' : status === 'copying' ? 'Copying…' : brief ? 'Copy brief' : 'Copy draft'}

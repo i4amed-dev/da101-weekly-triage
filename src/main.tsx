@@ -192,7 +192,7 @@ function Workspace({demo}: { demo: DemoStore }) {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        if (document.querySelector('.assistant-dialog,.coursework-dialog')) return
+        if (document.querySelector('.coursework-dialog')) return
         show(activeDialog.current === 'actions' ? null : activeDialog.current || 'actions')
       }
     }
@@ -276,4 +276,9 @@ function Workspace({demo}: { demo: DemoStore }) {
   </TooltipProvider>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App/></StrictMode>)
+// The four font subsets are bundled in the stylesheet. Decode them before
+// measuring the first screen so fallback glyph widths never move the controls.
+const root = createRoot(document.getElementById('root')!)
+void Promise.allSettled(['Geist', 'Newsreader'].map(font =>
+  document.fonts.load('16px ' + font, 'Kestrel Simić')
+)).then(() => root.render(<StrictMode><App/></StrictMode>))

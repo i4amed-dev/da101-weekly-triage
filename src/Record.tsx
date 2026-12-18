@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { assess } from './draftCoach.ts'
 import { ArrowRight, Check, PenLine, ArrowUpRight, CircleHelp, CircleMinus, Clock3, Undo2, Flag, CircleDot, FileText, ListChecks, ScrollText } from 'lucide-react'
 import type { Overlay } from './Dialogs.tsx'
 import { Badge } from '@/components/ui/badge'
@@ -35,14 +37,33 @@ type Writing = { open:boolean, show:(value:Overlay) => void, restore:(event:Even
 function FollowUp({ person, recipient, setRecipient, open, show, restore, ...drafts }:
   { person: Case } & Edits & Recipient & Writing) {
   const toTA = recipient === 'ta'
-  return <Dialog open={open} onOpenChange={value => show(value ? 'message' : null)}>
+  const [preview, setPreview] = useState(false)
+  const text = drafts.edits[person.student.id + '-' + recipient] ?? suggestion(person, toTA).draft
+  const insight = preview ? assess(text) : null
+
+  function changePreview(enabled:boolean) {
+    setPreview(enabled)
+    if (!enabled) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.message-dialog .assist')?.focus())
+  }
+
+  return <Dialog open={open} onOpenChange={value => {
+    if (!value) setPreview(false)
+    show(value ? 'message' : null)
+  }}>
     <DialogTrigger asChild><Button className="compose-button"><PenLine/>Draft message</Button></DialogTrigger>
-    <DialogContent className="message-dialog sm:max-w-[640px]" onCloseAutoFocus={restore}>
+    <DialogContent className="message-dialog sm:max-w-[640px]" onCloseAutoFocus={restore}
+      onEscapeKeyDown={event => {
+        if (!preview) return
+        event.preventDefault()
+        changePreview(false)
+      }}>
       <DialogHeader>
         <DialogTitle>Draft message</DialogTitle>
-        <DialogDescription><NextStep person={person} ta={toTA}/></DialogDescription>
+        <DialogDescription data-caution={insight?.caution} aria-live="polite">
+          {insight?.tip ?? <NextStep person={person} ta={toTA}/>}
+        </DialogDescription>
       </DialogHeader>
-      <Tabs value={recipient} onValueChange={setRecipient} className="follow">
+      <Tabs value={recipient} onValueChange={value => { setPreview(false); setRecipient(value) }} className="follow">
         <div className="to-line">
           <span>To <strong>{toTA ? person.group.ta : person.student.name}</strong></span>
           <TabsList aria-label="Draft recipient" data-recipient={recipient}>
@@ -53,7 +74,7 @@ function FollowUp({ person, recipient, setRecipient, open, show, restore, ...dra
         {['student', 'ta'].map(type => {
           const ta = type === 'ta'
           return <TabsContent key={type} value={type} tabIndex={-1}>
-            <Composer coach={{ person, ta }} id={person.student.id + '-' + type}
+            <Composer coach={{ person, ta, preview, setPreview:changePreview }} id={person.student.id + '-' + type}
               original={suggestion(person, ta).draft} {...drafts}/>
           </TabsContent>
         })}

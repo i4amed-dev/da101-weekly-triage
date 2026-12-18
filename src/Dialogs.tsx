@@ -10,7 +10,7 @@ import { firstName, shortTitle } from './followUp.ts'
 import { Timetable } from './Timetable.tsx'
 import { Composer } from './Composer.tsx'
 import { midtermThreshold, reviewDays, type Case } from './triage.ts'
-import { asOf, briefFor, course, modes, roster, stamp, start, total, week, type Edits, type Mode } from './workspace.ts'
+import { asOf, briefFor, course, modes, queueLabel, roster, stamp, start, total, week, type Edits, type Mode } from './workspace.ts'
 
 export type Overlay = 'actions' | 'rules' | 'brief' | 'reset' | 'edits' | 'schedule' | 'message' | null
 type Change = (value: Overlay) => void
@@ -64,7 +64,7 @@ export function Criteria({ open, change, restore, person }: Modal & {person?:Cas
         <p>Missing midterm first, then more missing items, lower midterm results below {midtermThreshold}%, more recent gaps and finally student ID.</p></section>
       <section><h3>What stays out</h3>
         <p>We checked {roster.length} active students out of {total}. We skip withdrawals, practice, pre-enrollment deadlines and excused work. Only explicit missing marks count.</p>
-        <p>Submitted work awaiting a grade goes to Needs grading. Each quiz shows its best graded attempt. The lowest quiz drops only in the course grade. Activity is context only. Week {week} is still in progress.</p>
+        <p>Submitted work awaiting a grade appears in Grading. Each quiz shows its best graded attempt. The lowest quiz drops only in the course grade. Activity is context only. Week {week} is still in progress.</p>
       </section>
     </DialogContent>
   </Dialog>
@@ -127,8 +127,8 @@ export function Actions({ open, change, restore, navigate, jump, review, hasNext
         <CommandItem onSelect={() => change('rules')}><Info/>How priority works</CommandItem>
       </CommandGroup>
       <CommandGroup heading="Queues">
-        {modes.map(m => <CommandItem key={m} onSelect={() => { change(null); navigate(m, '') }}>
-          <Layers/>{m}
+        {modes.map(m => <CommandItem key={m} keywords={[m]} onSelect={() => { change(null); navigate(m, '') }}>
+          <Layers/>{queueLabel[m]}
         </CommandItem>)}
         {course.groups.map(g => <CommandItem key={g.id} onSelect={() => { change(null); navigate('Follow-up', g.id) }}>
           <UsersRound/>{g.name} follow-ups
