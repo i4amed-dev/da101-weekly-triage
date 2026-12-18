@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { assess } from './draftCoach.ts'
-import { ArrowRight, Check, PenLine, ArrowUpRight, CircleHelp, Clock3, Undo2, Flag, CircleDot, FileText, ListChecks, ScrollText } from 'lucide-react'
+import { ArrowRight, Check, PenLine, CircleHelp, Undo2, Flag, CircleDot } from 'lucide-react'
 import type { Overlay } from './Dialogs.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Composer } from './Composer.tsx'
 import { firstName, reason, shortTitle, suggestion } from './followUp.ts'
-import { StatusMark, byDeadline, stateOf, workStatus } from './Results.tsx'
+import { CourseResult, byDeadline } from './Results.tsx'
 import { type Case, type Evidence } from './triage.ts'
 import { asOf, date, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
 
@@ -84,12 +84,11 @@ function FollowUp({ person, recipient, setRecipient, open, show, restore, ...dra
   </Dialog>
 }
 
-function WorkRow({ evidence: e, full = false, selected = false }: {
-  evidence: Evidence, full?: boolean, selected?: boolean
+function WorkRow({ evidence: e, full = false, selected, showTime = false }: {
+  evidence: Evidence, full?: boolean, selected?: boolean, showTime?: boolean
 }) {
   const category = e.item.category
   const graded = e.state === 'graded'
-  const low = stateOf(e) === 'low'
   const detail = [
     e.extended && 'Extended to ' + stamp(e.due),
     e.extended && e.timing,
@@ -102,12 +101,8 @@ function WorkRow({ evidence: e, full = false, selected = false }: {
   const [title, subtitle] = e.item.title.split(' - ')
   return <li className="work" aria-current={selected || undefined}>
     <div>{title}{subtitle && <span> · {subtitle}</span>}{detail && <small>{detail}</small>}</div>
-    <time className="work-date" dateTime={e.due} title={stamp(e.due)}>Due {date(e.due)}{selected && <small>{e.due.slice(11)}</small>}</time>
-    <span className={'state ' + (low ? 'low' : e.state)}>
-      {(low || e.state === 'missing' || e.state === 'pending') && <StatusMark state={stateOf(e)}/>}
-      {graded && <span className="sr-only">Graded </span>}
-      {low && 'Low · '}{workStatus(e)}
-    </span>
+    <time className="work-date" dateTime={e.due} title={stamp(e.due)}>Due {date(e.due)}{showTime && <small>{e.due.slice(11)}</small>}</time>
+    <CourseResult evidence={e}/>
   </li>
 }
 
@@ -130,7 +125,7 @@ function Recent({ person }:{person:Case}) {
       <h3>Coursework <span className="sr-only">{date(start)} – {date(asOf)}</span></h3>
       <Dialog open={open} onOpenChange={setOpen}>
         <Button variant="ghost" size="sm" aria-label="Coursework details" aria-haspopup="dialog"
-          onClick={event => inspect(event.currentTarget)}>Details<ArrowUpRight/></Button>
+          onClick={event => inspect(event.currentTarget)}>Details</Button>
         <DialogContent className="coursework-dialog sm:max-w-[640px]" onCloseAutoFocus={event => {
           event.preventDefault()
           trigger.current?.focus({preventScroll:true})
@@ -141,18 +136,16 @@ function Recent({ person }:{person:Case}) {
           </DialogHeader>
           <section className="evidence">
             <h3>Coursework from {date(start)} to {date(asOf)}</h3>
-            <ul>{ordered.map(e => <WorkRow key={e.item.id} evidence={e} selected={e.item.id === chosen}/>)}</ul>
-            <div className="context"><Clock3/>Last active {stamp(person.student.last_active_at)}. {missing > 0 && 'No reason is recorded for the missing work.'}</div>
+            <ul>{ordered.map(e => <WorkRow key={e.item.id} evidence={e} showTime selected={e.item.id === chosen}/>)}</ul>
+            <div className="context">Last active {stamp(person.student.last_active_at)}. {missing > 0 && 'No reason is recorded for the missing work.'}</div>
           </section>
           <p>{suggestion(person,false).action}</p>
         </DialogContent>
       </Dialog>
     </div>
     <ol className="marksheet" ref={rows} aria-label="Items by due date">
-      {ordered.map((e,i) => {
-        const state = stateOf(e)
-        const Icon = e.item.category === 'exam' ? ScrollText : e.item.category === 'quiz' ? ListChecks : FileText
-        return <li key={e.item.id}>
+      {ordered.map((e,i) =>
+        <li key={e.item.id}>
           <button type="button" className="result-row" tabIndex={cursor === i ? 0 : -1}
             aria-haspopup="dialog" onFocus={() => setCursor(i)}
             onClick={event => inspect(event.currentTarget,e.item.id)}
@@ -163,18 +156,12 @@ function Recent({ person }:{person:Case}) {
               event.preventDefault()
               rows.current?.querySelectorAll('button')[index[event.key as keyof typeof index]].focus()
             }}>
-            <span className="item-symbol"><Icon aria-hidden/></span>
             <strong>{shortTitle(e.item.title)}</strong>
             <time dateTime={e.due}><span className="sr-only">Due </span>{date(e.due)}</time>
-            <span className={'state ' + state}>
-              <StatusMark state={state}/>
-              {state === 'graded' && <span className="sr-only">Graded </span>}
-              {state === 'pending' ? <><span className="sr-only">{shortTitle(e.item.title)} awaits grading</span>Pending</>
-                : <>{state === 'low' && 'Low · '}<span>{workStatus(e)}</span></>}
-            </span>
+            <CourseResult evidence={e}/>
           </button>
         </li>
-      })}
+      )}
     </ol>
   </section>
 }
@@ -212,7 +199,6 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
         </div>
         <ul>{(evidence ? [evidence] : c.recent).map(e => <WorkRow key={e.item.id} evidence={e}/>)}</ul>
         {!evidence && <div className="context">
-          <Clock3 aria-hidden/>
           <span>Last active {stamp(c.student.last_active_at)}. {pending ? pending + ' awaits grading.'
             : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
         </div>}

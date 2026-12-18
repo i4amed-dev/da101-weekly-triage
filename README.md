@@ -24,7 +24,7 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 - Scan the reason below each name. A check on the right means you reviewed that student. G1 and G2 appear only when both groups are in scope. Select a name to see deadlines, scores and submissions awaiting a grade in **Coursework**.
 - Partway through a lab, choose **Show remaining** at the bottom of the list to hide completed cases. The button includes the number left. **Show all** restores the full group. Both keep your current student selected when possible.
-- Select a coursework row to see its full title and timing. Use ↑ and ↓ to move through the rows, Enter to inspect one and Escape to return to it.
+- In **Coursework**, burgundy marks recent missing work and midterms below the review threshold. **Needs grading** means the work is in and the instructor owes feedback. Select a row to see full titles and exact due times. Use ↑ and ↓ to move through the rows, Enter to inspect one and Escape to return to it.
 - Drag the divider to resize the list. Escape cancels a drag. With the divider focused, use ← and → for small changes or hold Shift for larger ones. Double-click or press Enter to restore the default width. A smaller window can temporarily limit the saved width.
 
 ## Working through a lab
@@ -112,7 +112,7 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 ## Interface
 
-The two-pane layout fits desktop windows at least 620 px wide. In narrow windows it makes room for the scores by hiding decorative coursework icons and shortening the date line. The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The fictional Kestrel Polytechnic uses an original [shield](src/arms.svg). The date and week reflect the fixed snapshot.
+The two-pane layout fits desktop windows at least 620 px wide. In narrow windows the date line shortens and the result column keeps its width. The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The fictional Kestrel Polytechnic uses an original [shield](src/arms.svg). The date and week reflect the fixed snapshot.
 
 - The left pane groups the seven follow-ups by priority. The lab filter applies to all three queues. A review leaves the student in place until you filter the list. The ring shows progress for the selected group.
 - The right pane shows four items in deadline order. Select **Details** for full titles, timestamps and context. The priority button explains why this student was flagged. Student IDs in the roster and quick search distinguish students who share a name.

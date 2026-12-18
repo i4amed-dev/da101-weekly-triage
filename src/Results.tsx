@@ -1,12 +1,8 @@
-import { Check, Clock3, Minus, AlertCircle, CircleDashed } from 'lucide-react'
 import { midtermThreshold, type Case, type Evidence } from './triage.ts'
 
-export function stateOf(e:Evidence) {
-  if (e.item.id === 'M1' && e.state === 'graded' && e.row!.score! * 100 / e.item.max_points < midtermThreshold) return 'low'
-  return e.state
-}
+export const byDeadline = (person:Case) => [...person.recent].reverse()
 
-export function workStatus(e:Evidence) {
+function resultText(e:Evidence) {
   if (e.state === 'graded') {
     return e.item.category === 'exam'
       ? (e.row!.score! * 100 / e.item.max_points) + '%'
@@ -16,10 +12,14 @@ export function workStatus(e:Evidence) {
   return e.state.charAt(0).toUpperCase() + e.state.slice(1)
 }
 
-export const byDeadline = (person:Case) => [...person.recent].reverse()
-
-export function StatusMark({state}:{state:ReturnType<typeof stateOf>}) {
-  const Symbol = state === 'missing' ? Minus : state === 'graded' ? Check
-    : state === 'low' ? AlertCircle : state === 'pending' ? Clock3 : CircleDashed
-  return <span className="status-mark" data-status={state} aria-hidden><Symbol/></span>
+// Keep the record, the details dialog and the roster consistent. Only
+// results used by the current outreach rule get the accent color.
+export function CourseResult({evidence: e}:{evidence: Evidence}) {
+  const low = e.inWindow && e.item.id === 'M1' && e.state === 'graded' &&
+    e.row!.score! * 100 / e.item.max_points < midtermThreshold
+  const attention = low || (e.inWindow && e.state === 'missing')
+  return <span className="state" data-status={low ? 'low' : e.state} data-attention={attention || undefined}>
+    {e.state === 'graded' && <span className="sr-only">Graded </span>}
+    {low && 'Low · '}{resultText(e)}
+  </span>
 }

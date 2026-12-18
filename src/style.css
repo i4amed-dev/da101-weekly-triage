@@ -82,7 +82,7 @@ button,.lab-link {
 [data-slot=kbd] { color:var(--gray); background:white; border:1px solid var(--line); font-family:inherit }
 .brand,.utilities,.course,.dateline,.groups,nav,.queue-top,.search,.student,.identity,
 .section-head,.progress,.undo,.profile-name,.context,.to-line,.draft-tools,
-.draft-tools [role=status],.state,.queue footer,.decisions,.meta { display:flex;align-items:center }
+.draft-tools [role=status],.queue footer,.decisions,.meta { display:flex;align-items:center }
 .desk { display:grid;grid-template-rows:var(--bar) minmax(0,1fr);height:max(680px,100dvh);min-width:620px }
 .workspace,.masthead { display:grid }
 .workspace { grid-template-rows:minmax(0,1fr) }
@@ -229,65 +229,58 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .detail-body:focus-visible { outline-offset:-1px }
 .section-head { justify-content:space-between; gap:8px }
 .section-head > span { color:var(--gray); font-size:13px }
-.section-head button { font-size:13px; color:var(--gray);gap:4px;margin-right:-10px }
-.section-head button:hover { color:var(--primary) }
-.section-head button svg { width:15px;height:15px }
-
-/* Detailed submission states stay with the coursework. */
-.status-mark {
-  --tone:#67656e; --tint:#eeedf0;
-  width:18px; height:18px; flex:none; display:inline-grid; place-items:center;
-  color:var(--tone); background:var(--tint); border-radius:50%;
+.recent .section-head { margin-right:-10px }
+.section-head button {
+  font-size:13px; color:var(--gray); padding-inline:10px;
+  text-decoration:underline; text-underline-offset:4px; text-decoration-color:#d5d2d0;
 }
-.status-mark[data-status=missing] { --tone:#9a354a; --tint:#f9e9ed }
-.status-mark[data-status=graded] { --tone:#387563; --tint:#e5f1eb }
-.status-mark[data-status=low] { --tone:#875316; --tint:#fbf0da }
-.status-mark[data-status=pending] { --tone:#365f94; --tint:#e7effb }
-.status-mark svg { width:13px; height:13px; stroke-width:2.3 }
-.status-mark:is([data-status=graded],[data-status=missing]) svg { stroke-width:2.7 }
-.status-mark[data-status=low] svg circle { display:none }
-.status-mark[data-status=low] svg { transform:scale(1.4) }
+.section-head button:hover { color:var(--ink); background:var(--color-secondary); text-decoration-color:currentColor }
 .student .due { display:inline-flex;align-items:center;gap:6px;color:#365f94 }
 .student .due::before {
   content:""; width:6px; height:6px; background:currentColor; border-radius:50%; margin-right:2px;
 }
 .student .due[data-early=true] { color:#66616c }
-.marksheet { margin-top:10px; border-bottom:1px solid var(--line) }
-.marksheet li { border-top:1px solid var(--line) }
+
+/* Use the same three columns for every student, regardless of result length. */
+.recent h3,.next-step h3 { font-size:clamp(16px,1.1cqw + 10px,18px); letter-spacing:-.025em; font-weight:590 }
+.marksheet { margin-top:10px; border-block:1px solid var(--line) }
+.marksheet li + li { border-top:1px solid #f0efed }
 .result-row {
-  --symbol:clamp(29px,6cqw,32px);
-  position:relative; width:calc(100% + 12px); margin-inline:-6px; padding-inline:6px;
-  display:grid; grid-template-columns:var(--symbol) minmax(0,1fr) 18% max(104px,22%);
-  align-items:center; gap:clamp(8px,3cqw - 5px,12px); text-align:left; height:clamp(46px,6.65dvh - 1px,75px);
+  position:relative; display:grid; align-items:center; text-align:left;
+  grid-template-columns:minmax(0,1fr) max(55px,19%) max(96px,25%);
+  gap:clamp(8px,2cqw,16px); height:clamp(46px,6.9dvh - 1px,72px);
+  width:calc(100% + 16px); margin-inline:-8px; padding-inline:8px;
+  line-height:1.4;
 }
 .result-row::before {
-  content:"";position:absolute; inset:2px 0; background:var(--color-secondary);
-  border-radius:6px; opacity:0; transition:opacity 145ms; pointer-events:none;
+  content:""; position:absolute; inset:2px 0; border-radius:6px; pointer-events:none;
+  background:var(--color-secondary); opacity:0; transition:opacity 130ms;
 }
 .result-row:is(:hover,:focus-visible)::before { opacity:1 }
 .result-row > * { position:relative }
-.result-row:focus-visible { outline-offset:-2px;border-radius:6px }
-.item-symbol {
-  width:var(--symbol); height:var(--symbol); display:grid; place-items:center; color:#696467;
-  background:#f6f5f3; border-radius:8px; transition:color 160ms,background-color 160ms;
+.result-row:focus-visible { outline-offset:2px; border-radius:4px }
+.result-row:active::before { background:#efedea }
+.marksheet strong {
+  font-size:clamp(14px,1cqw + 9px,15.5px); font-weight:490; letter-spacing:-.014em;
 }
-.item-symbol svg { width:18px; height:18px }
-.result-row:is(:hover,:focus-visible) .item-symbol { color:var(--primary); background:#efe4e7 }
-.result-row:active::before { background:#f2efec }
-.marksheet strong { font-weight:510; font-size:15px; letter-spacing:-.011em }
-.marksheet time { font-size:clamp(13px,2.6cqw,14px); font-variant-numeric:tabular-nums; color:var(--gray) }
-.marksheet .state { font-size:clamp(13px,2.6cqw,14px); font-weight:490; gap:7px }
-.marksheet .state.missing { color:#90354a }
-.state.low { color:#815119 }
-.state.pending { color:#365f94 }
+.marksheet time,.marksheet .state {
+  font-size:clamp(13px,.65cqw + 10px,14.5px); letter-spacing:-.008em; white-space:nowrap;
+}
+.marksheet time { font-variant-numeric:tabular-nums; color:var(--gray) }
+.state {
+  position:relative; text-align:right; font-variant-numeric:tabular-nums;
+  font-size:13px; font-weight:460; color:#484549;
+}
+.state .sr-only { left:0; top:0 }
+.state[data-status=pending] { color:#605d61 }
+.state[data-attention] { color:var(--primary); font-weight:575 }
 .next-step { margin-top:clamp(22px,4.9dvh,62px) }
 .next-step p { font-size:clamp(14px,1cqw + 10px,16px); line-height:24px; letter-spacing:-.014em; color:#514d50; margin-top:8px }
 .decisions { gap:12px; margin-top:clamp(18px,3.15dvh,34px); padding-bottom:4px }
 .decisions button { height:43px;min-width:163px;font-size:14px;gap:9px }
 .review-button { color:var(--ink); border-color:#dad7d6; box-shadow:0 1px 2px #2b1e1708 }
-.review-button svg,.section-head button svg { transition:transform .18s var(--ease-snap) }
+.review-button svg { transition:transform .18s var(--ease-snap) }
 .review-button:hover .lucide-arrow-right { transform:translateX(2px) }
-.section-head button:hover svg { transform:translate(1px,-1px) }
 .record { margin-top:32px }
 .record p,.grading-note p,.rules section p { color:#544f51;font-size:14px;line-height:1.5 }
 .evidence ul,.record ul { margin-top:8px; border-bottom:1px solid var(--line) }
@@ -303,12 +296,7 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .work div span { color:var(--gray); font-weight:410 }
 .work small { font-size:12px; color:var(--gray); display:block }
 .work-date { color:var(--gray); font-size:13px; font-variant-numeric:tabular-nums }
-.state { justify-content:end; gap:6px; font-size:13px; font-weight:535; font-variant-numeric:tabular-nums; color:var(--ink) }
-.state svg { width:14px; height:14px }
-.state.missing { color:#90354a }
-
 .context { color:var(--gray); gap:7px; margin-top:11px; font-size:13px }
-.context svg { width:15px; height:15px }
 
 .rule-pair { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding-block:4px 16px; border-bottom:1px solid var(--line) }
 .rule-pair section:first-child h3 { color:#a73436 }
@@ -446,16 +434,12 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   .meta span:not(.sr-only) + span::before { padding-right:6px }
   .decisions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
   .decisions button { min-width:0; padding-inline:6px; gap:6px; font-size:13px }
-  .result-row { grid-template-columns:var(--symbol) minmax(0,1fr) 54px 90px }
-  .marksheet strong { font-size:14px }
   .section-head h3,.next-step h3 { font-size:15px }
-  .work { grid-template-columns:minmax(0,1fr) 72px 86px }
+  .work { grid-template-columns:minmax(0,1fr) 72px 91px }
   .work div { overflow-wrap:anywhere }
   .dateline time span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 }
 @container sheet (width < 355px) {
-  .result-row { grid-template-columns:minmax(0,1fr) 53px 90px }
-  .item-symbol { display:none }
   .next-step p { font-size:13px }
   .course { gap:4px }
   .meta { font-size:11.5px }
@@ -481,5 +465,5 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 [data-input=keyboard] [data-state=closed] { animation-duration:0.001ms!important }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition-duration:0s!important; animation:none!important }
-  .review-button:hover .lucide-arrow-right,.section-head button:hover svg { transform:none }
+  .review-button:hover .lucide-arrow-right { transform:none }
 }

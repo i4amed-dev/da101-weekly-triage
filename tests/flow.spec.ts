@@ -165,7 +165,7 @@ test('pending work stays separate, even for a student with another flag', async 
   await expect(detail).toContainText('separate follow-up')
   await page.getByRole('button', { name: /Follow-up 7/ }).click()
   await expect(detail).toContainText('Daniel Okafor')
-  await expect(detail).toContainText('Assignment 2 awaits grading')
+  await expect(detail.getByRole('button',{name:/Assignment 2/})).toContainText('Needs grading')
   await expect(detail.getByText('Missing', { exact: true })).toHaveCount(1)
 })
 
@@ -1014,4 +1014,48 @@ test('the remaining shortcut keeps the selected case and respects the lab filter
   await expect(page.getByText('All caught up')).toBeVisible()
   await button('Show all 2').click()
   await expect(names).toHaveText(['Lea Horvat','Milica Radovanović'])
+})
+
+test('coursework reserves one accent for current concerns and keeps its columns still', async ({page}) => {
+  const list = page.getByRole('list',{name:'Items by due date'})
+  const student = (name:string) => page.locator('.student').filter({hasText:name})
+  const positions = () => page.locator('.result-row, .result-row > *, .decisions button').evaluateAll(nodes =>
+    nodes.map(node => {
+      const {x,y,width,height} = node.getBoundingClientRect()
+      return [x,y,width,height]
+    }))
+  for (const [width,height] of [[620,720],[655,815],[906,828],[1280,720],[1440,900]]) {
+    await page.setViewportSize({width,height})
+    await student('Daniel Okafor').click()
+    const initial = await positions()
+    await expect(page.locator('.recent svg')).toHaveCount(0)
+    await expect(list.locator('[data-attention]')).toHaveText(['Graded Low · 48%','Missing'])
+    await expect(list.locator('[data-status=pending]')).toHaveText('Needs grading')
+    const colors = await list.locator('.state').evaluateAll(nodes => nodes.map(el => getComputedStyle(el).color))
+    expect(colors[2]).toBe(colors[3])
+    expect(colors.slice(0,2)).not.toContain(colors[2])
+    const pending = list.getByRole('button',{name:/Assignment 2/})
+    await pending.hover()
+    expect(await positions()).toEqual(initial)
+    await pending.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('.work-date small')).toHaveText(['23:59','23:59','12:00','23:59'])
+    await expect(dialog.locator('.work svg')).toHaveCount(0)
+    await expect(dialog.locator('[data-attention]')).toHaveText(['Graded Low · 48%','Missing'])
+    await page.keyboard.press('Escape')
+    await expect(pending).toBeFocused()
+    expect(await positions()).toEqual(initial)
+    for (const row of await page.locator('.student').all()) {
+      await row.click()
+      expect(await positions()).toEqual(initial)
+      expect(await list.locator('.result-row, .result-row > *').evaluateAll(nodes =>
+        nodes.some(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight))).toBe(false)
+    }
+    await expect(list.locator('[data-attention]')).toHaveText(['Missing'])
+    await expect(list.getByRole('button',{name:/Midterm exam/})).toContainText('50%')
+  }
+  await page.getByRole('button',{name:/Roster 31/}).click()
+  await student('Ivan Sokolov').click()
+  await expect(page.locator('.record [data-status=missing]').first()).toBeAttached()
+  await expect(page.locator('.record [data-attention]')).toHaveCount(0)
 })
