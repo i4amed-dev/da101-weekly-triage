@@ -196,7 +196,8 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .priority.Review { color:#825418 }
 .queue footer { gap:10px; border-top:1px solid var(--line); padding-inline:var(--pad) calc(var(--pad) - 10px);font-size:13px;color:var(--gray); font-variant-numeric:tabular-nums }
 .queue footer > button { margin-left:auto; flex-shrink:0; color:#4c4647; font-size:13px }
-.progress { gap:7px;white-space:nowrap }
+/* Reserve space for the remaining-work button before the first review. */
+.progress { flex:0 0 calc(24px + 8.6em); height:32px; gap:7px; white-space:nowrap }
 .progress button { min-height:32px; font-weight:510; color:#4c4647; text-underline-offset:3px }
 .progress button:is(:hover,:focus-visible) { color:var(--primary); text-decoration:underline }
 .progress svg { width:17px;height:17px; color:var(--primary) }

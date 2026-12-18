@@ -762,7 +762,7 @@ for (const [width, height] of [[906,828], [1280,720]]) {
         return [rect.x, rect.y, rect.width, rect.height]
       }), selectors)
     }
-    const main = ['.review-button', '.compose-button', '.recent .section-head button', '.profile-name button', '.groups', '.queue footer > button', 'nav']
+    const main = ['.review-button', '.compose-button', '.recent .section-head button', '.profile-name button', '.groups', '.progress', '.queue footer > button', 'nav']
     const editor = ['.message-dialog', '.to-line [role=tablist]', '.assist', '.copy', 'textarea']
     const initial = await positions(main)
     await compose(page)
