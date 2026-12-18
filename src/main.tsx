@@ -7,7 +7,6 @@ import { CourseHeader, GroupPicker, Dateline, BriefButton, Progress } from './Co
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
 import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
-import { Results } from './Results.tsx'
 import { Priority, RecordPanel } from './Record.tsx'
 import { asOf, course, date, followUp, grading, keyOf, modes, roster, type Entry, type Mode } from './workspace.ts'
 import { firstName, reason, shortTitle } from './followUp.ts'
@@ -18,13 +17,8 @@ import './style.css'
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-function summary(c: Case) {
-  if (c.missing.includes(c.midterm) && c.missing.length > 1) return `${c.missing.length} missing, including midterm`
-  return reason(c).replace('Assignment 2','A2')
-}
-
-function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
-  entries: Entry[], current?: Entry, showID: boolean, grouped: boolean, choose: (key: string) => void,
+function Queue({ entries, current, choose, reviewed, list, showID, grouped, allGroups }: {
+  entries: Entry[], current?: Entry, showID: boolean, grouped: boolean, allGroups: boolean, choose: (key: string) => void,
   reviewed: Set<string>, list: RefObject<HTMLOListElement | null>
 }) {
   const index = current ? entries.indexOf(current) : -1
@@ -40,7 +34,7 @@ function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
         {heading && <div className={'tier ' + person.priority} aria-hidden>
           {person.priority === 'High' ? 'High priority' : 'Review'}
         </div>}
-        <button className="student" aria-pressed={current === entry} tabIndex={current === entry ? 0 : -1}
+        <button className="student" data-reviewed={done} aria-pressed={current === entry} tabIndex={current === entry ? 0 : -1}
           onClick={() => choose(keyOf(entry))}
           onKeyDown={event => {
             const key = event.key
@@ -54,16 +48,17 @@ function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
           <span className="student-copy">
             <span className="identity">
               <strong>{person.student.name}</strong>
-              {grouped && <abbr title={person.group.name} aria-label={person.group.name}>{person.group.id}</abbr>}
-              {done && <Check className="reviewed" aria-hidden/>}
               {evidence && <span className="due" data-early={evidence.due > asOf}>{evidence.due > asOf ? 'Early' : 'Pending'}</span>}
               {showID && <Priority person={person}/>}
+              {done && <Check className="reviewed" aria-hidden/>}
             </span>
-            <span className="reason">{evidence
-              ? shortTitle(evidence.item.title) + ' · ' + date(evidence.row!.submitted_at!) + ' · ' + person.group.id
-              : showID ? person.student.id + ' · ' + person.group.name : summary(person)}</span>
+            <span className="reason">
+              {grouped && allGroups && <><abbr aria-label={person.group.name}>{person.group.id}</abbr> · </>}
+              {evidence
+                ? shortTitle(evidence.item.title) + ' · ' + date(evidence.row!.submitted_at!) + ' · ' + person.group.id
+                : showID ? person.student.id + ' · ' + person.group.name : reason(person)}
+            </span>
           </span>
-          {grouped && <Results person={person}/>}
           {done && <span className="sr-only">Reviewed</span>}
           {grouped && <span className="sr-only">{person.priority}</span>}
         </button>
@@ -140,6 +135,19 @@ function Workspace({demo}: { demo: DemoStore }) {
   const hasNext = entries.some(e => e !== current && !reviewed.has(e.person.student.id))
   const drafts = { edits, save }
 
+  function changeFilter(value: string) {
+    update({}, {filter:value, recipient:'student'})
+    setLast(undefined)
+  }
+  function toggleRemaining() {
+    const limit = filter !== 'Unreviewed'
+    const target = limit && current && reviewed.has(current.person.student.id)
+      ? visible.find(e => !reviewed.has(e.person.student.id)) : current
+    update({}, {filter:limit ? 'Unreviewed' : filters[0], selection:target ? keyOf(target) : '',
+      recipient:target === current ? recipient : 'student'})
+    setLast(undefined)
+    requestAnimationFrame(focusCurrent)
+  }
   function clear() {
     finishSearch()
     update({}, {filter:filters[0], recipient:'student'})
@@ -234,7 +242,7 @@ function Workspace({demo}: { demo: DemoStore }) {
                 <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={finishSearch}><X/></Button>
               </div> : <Button ref={startSearch} variant="ghost" size="icon-sm" aria-label="Find a student" title="Search students (/)"
                 aria-keyshortcuts="/" onClick={() => setSearching(true)}><Search/></Button>}
-              {mode === 'Follow-up' && <Select value={filter} onValueChange={f => { update({}, {filter:f, recipient:'student'}); setLast(undefined) }}>
+              {mode === 'Follow-up' && <Select value={filter} onValueChange={changeFilter}>
                 <SelectTrigger size="sm" className="priority-filter" data-active={filter !== filters[0]} title={filter === filters[0] ? 'Filter by priority or review status' : filter} aria-label="Filter by priority or review status">
                   <ListFilter/><span className="sr-only">{filter}</span>
                 </SelectTrigger>
@@ -243,10 +251,11 @@ function Workspace({demo}: { demo: DemoStore }) {
             </div>
             <GroupPicker {...{group,mode,navigate}}/>
           </div>
-          <Queue grouped={mode === 'Follow-up'} showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
+          <Queue allGroups={!group} grouped={mode === 'Follow-up'} showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
           <footer id="queue-help">
             <span className="sr-only">Use the up and down arrows to move between students.</span>
-            {mode === 'Follow-up' ? <Progress completed={completed} total={visible.length}/> :
+            {mode === 'Follow-up' ? <Progress completed={completed} total={visible.length}
+              filter={filter} searching={!!query.trim()} toggle={toggleRemaining}/> :
               <span>{entries.length} {mode === 'Needs grading' ? 'to grade' : entries.length === 1 ? 'student' : 'students'}</span>}
             {resetNotice && !last && demo.status !== 'reset-failed' ? <span role="status">Demo reset</span>
               : last && reviewed.has(last.student.id) ? <div className="undo" role="status">

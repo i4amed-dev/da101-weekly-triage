@@ -9,9 +9,9 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 ## Try it in a minute
 
 1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Select **High priority** beside her name to see why she comes first. Four items are marked missing, including the Oct 21 midterm. Choose **Details** to see the last visit on Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
-2. Hover over Lea Horvat’s four marks to preview her coursework. Choose **Group 2**, then select **Assignment 2** in her record. Her midterm was 44%, Assignment 2 is marked missing and Quiz 6 is complete. Close the details with Escape.
+2. Choose **Group 2**. Select **Assignment 2** in Lea Horvat’s record. Her midterm was 44%, Assignment 2 is marked missing and Quiz 6 is complete. Close the details with Escape.
 3. Choose **Draft message** and switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
-4. Close the editor and choose **Review & next**. Refresh. Group 2 has one review complete. Open **Drafts** to return to Lea’s note.
+4. Close the editor and choose **Review & next**. Choose **Show 1 remaining**. Refresh. Milica is still the only student left in Group 2. Open **Drafts** to return to Lea’s note.
 5. In **Grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
 
 ## Course schedule
@@ -22,7 +22,8 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 ## Comparing students
 
-- Read the four marks beside each name from left to right in the same order as **Coursework**. Hover to check dates and scores without leaving the current student. The minus means missing, the clock means awaiting grading and the exclamation point marks a midterm below 50%. A check here means graded. The separate check beside the name records your review.
+- Scan the reason below each name. A check on the right means you reviewed that student. G1 and G2 appear only when both groups are in scope. Select a name to see deadlines, scores and submissions awaiting a grade in **Coursework**.
+- Partway through a lab, choose **Show remaining** at the bottom of the list to hide completed cases. The button includes the number left. **Show all** restores the full group. Both keep your current student selected when possible.
 - Select a coursework row to see its full title and timing. Use ↑ and ↓ to move through the rows, Enter to inspect one and Escape to return to it.
 - Drag the divider to resize the list. Escape cancels a drag. With the divider focused, use ← and → for small changes or hold Shift for larger ones. Double-click or press Enter to restore the default width. A smaller window can temporarily limit the saved width.
 
@@ -73,7 +74,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. It also checks all 28 status marks, both divider limits, canceling a drag and restoring a saved width. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. It also checks the seven short reasons, all 28 results in the records, the remaining work filter, both divider limits, canceling a drag and restoring a saved width. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
@@ -113,7 +114,7 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The fictional Kestrel Polytechnic uses an original [shield](src/arms.svg). The date and week reflect the fixed snapshot.
 
-- The left pane groups the seven follow-ups by priority. The lab filter applies to all three queues. A check beside a name marks a completed review. The ring counts reviews for that group.
+- The left pane groups the seven follow-ups by priority. The lab filter applies to all three queues. A review leaves the student in place until you filter the list. The ring shows progress for the selected group.
 - The right pane shows four items in deadline order. Select **Details** for full titles, timestamps and context. The priority button explains why this student was flagged. Student IDs in the roster and quick search distinguish students who share a name.
 - **Draft message** opens a separate editor, so comparing records costs no scrolling. It takes an additional click to open a draft. Long edits scroll inside the field. The assistant uses the same space for its preview. The profile, list and main controls stay in place.
 - Keyboard navigation and reduced motion skip the fades. Fonts and components load locally. No external UI service runs in the browser.

@@ -277,7 +277,7 @@ test('review advances through the filtered queue, allows Undo and never removes 
   const row = page.locator('ol button[aria-pressed=true]')
   await next.click()
   await expect(row).toContainText('Milica Radovanović')
-  await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Show 1 remaining'})).toBeVisible()
   await expect(page.locator('ol[aria-label=Students] button').first()).toContainText('High')
   await page.getByRole('button', {name:'Undo'}).click()
   await expect(row).toContainText('Lea Horvat')
@@ -291,9 +291,9 @@ test('review advances through the filtered queue, allows Undo and never removes 
   await expect(page.getByRole('button', {name:'Clear filters'})).toBeFocused()
   await page.getByRole('button', {name:'Clear filters'}).click()
   await page.getByRole('button', {name:'Reopen'}).click()
-  await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Show 1 remaining'})).toBeVisible()
   await page.reload()
-  await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Show 1 remaining'})).toBeVisible()
   await expect(page.getByRole('button', {name:'Group 2 Thu 10:00',exact:true})).toHaveAttribute('aria-pressed','true')
 })
 
@@ -407,7 +407,7 @@ test('refresh restores reviewed cases, separate student and TA drafts, and filte
   await page.getByRole('option',{name:'High only'}).click()
   await page.getByRole('textbox', {name:'TA brief', exact:true}).fill('Group 2, High only')
   await page.reload()
-  await expect(page.getByText('1 of 2 reviewed')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Show 1 remaining'})).toBeVisible()
   await expect(page.getByRole('article')).toContainText('Milica Radovanović')
   await expect(edits).toContainText('3')
   await edits.click()
@@ -508,7 +508,7 @@ for (const failure of ['blocked', 'full']) {
     await expect(page.getByText(/Storage unavailable/)).toBeVisible()
     await closeMessage(page)
     await page.getByRole('button',{name:'Review & next'}).click()
-    await expect(page.getByText('1 of 7 reviewed')).toBeVisible()
+    await expect(page.getByRole('button',{name:'Show 6 remaining'})).toBeVisible()
     await page.locator('ol[aria-label=Students] button').first().click()
     await compose(page)
     await expect(page.getByLabel('Follow-up draft')).toHaveValue('Temporary draft')
@@ -905,7 +905,7 @@ test('keyboard resizing stays bounded, adapts to a smaller window and restores t
   await expect(divider).toBeFocused()
 })
 
-test('all 28 marks agree with the source cases and the dated coursework, including pending A2', async ({page}) => {
+test('each summary leads to the correct four dated results, including pending A2', async ({page}) => {
   const expected = [
     ['Nour El-Sayed', 'missing missing missing missing'],
     ['Ivan Sokolov', 'missing missing low graded'],
@@ -923,20 +923,11 @@ test('all 28 marks agree with the source cases and the dated coursework, includi
     await row.click()
     await expect(page.getByRole('article')).toHaveAccessibleName(name)
     const read = (elements:Element[]) => elements.map(el => el.getAttribute('data-status'))
-    expect(await row.locator('[data-status]').evaluateAll(read)).toEqual(states.split(' '))
+    await expect(row.locator('[data-status], svg')).toHaveCount(0)
     expect(await record.locator('[data-status]').evaluateAll(read)).toEqual(states.split(' '))
     await expect(record.locator('strong')).toHaveText(['Quiz 5','Assignment 2','Midterm exam','Quiz 6'])
     await expect(record.locator('time')).toHaveText(['Due Oct 18','Due Oct 18','Due Oct 21','Due Oct 25'])
   }
-  const markers = rows.nth(3).getByRole('img')
-  await markers.hover()
-  const preview = page.getByRole('tooltip')
-  await expect(preview).toContainText('Daniel Okafor')
-  await expect(preview).toContainText('Needs grading')
-  await expect(preview).toContainText('48%')
-  await expect(page.getByRole('article')).toHaveAccessibleName('Milica Radovanović')
-  await page.keyboard.press('Escape')
-  await expect(preview).toHaveCount(0)
   await rows.nth(3).click()
   const assignment = record.getByRole('button',{name:/Assignment 2/})
   await assignment.click()
@@ -967,4 +958,57 @@ test('completed reviews, long names and priority changes fit at both divider lim
       await expect(page.locator('.student').last()).toBeInViewport({ratio:1})
     }
   }
+})
+
+test('the remaining shortcut keeps the selected case and respects the lab filter', async ({page}) => {
+  await page.setViewportSize({width:906,height:828})
+  const students = page.getByRole('list',{name:'Students'})
+  const names = students.locator('strong')
+  const rows = students.getByRole('button')
+  const selected = students.locator('[aria-pressed=true]')
+  const button = (name:string) => page.getByRole('button',{name,exact:true})
+  const layout = () => rows.evaluateAll(items => items.map(item => {
+    const {x,y,width,height} = item.getBoundingClientRect()
+    return [x,y,width,height]
+  }))
+  const start = await layout()
+  await expect(students.locator('.reason')).toHaveText([
+    'G1 · 4 missing, including midterm', 'G1 · 2 missing, midterm 45%',
+    'G2 · Assignment 2 missing, midterm 44%', 'G1 · Quiz 6 missing, midterm 48%',
+    'G1 · Quiz 6 missing','G1 · Quiz 5 missing','G2 · Quiz 5 missing',
+  ])
+  for (const name of ['Nour', 'Ivan', 'Lea', 'Milica']) {
+    await rows.filter({hasText:name}).click()
+    await button('Review & next').click()
+    expect(await layout()).toEqual(start)
+  }
+  await rows.filter({hasText:'Jonas'}).click()
+  await expect(students.locator('svg')).toHaveCount(4)
+  await expect(students.locator('.reviewed')).toHaveCount(4)
+  await button('Show 3 remaining').press('Enter')
+  await expect(names).toHaveText(['Daniel Okafor','Jonas Weber','Elif Demir'])
+  await expect(selected).toContainText('Jonas Weber')
+  await expect(selected).toBeFocused()
+  await page.reload()
+  await expect(names).toHaveText(['Daniel Okafor','Jonas Weber','Elif Demir'])
+  await button('Show all 7').click()
+  expect(await layout()).toEqual(start)
+  await expect(selected).toContainText('Jonas Weber')
+  await button('Group 1 Tue 14:00').click()
+  await expect(students.locator('abbr')).toHaveCount(0)
+  await rows.filter({hasText:'Nour'}).click()
+  await button('Show 3 remaining').click()
+  await expect(selected).toContainText('Daniel Okafor')
+  await button('Show all 5').click()
+  await expect(selected).toContainText('Daniel Okafor')
+  await expect(names).toHaveCount(5)
+  await button('Group 2 Thu 10:00').click()
+  await expect(page.getByText('2 of 2 reviewed')).toBeVisible()
+  await button('Reopen').click()
+  await button('Show 1 remaining').click()
+  await expect(names).toHaveText(['Lea Horvat'])
+  await button('Mark reviewed').click()
+  await expect(page.getByText('All caught up')).toBeVisible()
+  await button('Show all 2').click()
+  await expect(names).toHaveText(['Lea Horvat','Milica Radovanović'])
 })

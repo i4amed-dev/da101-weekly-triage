@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Wordmark } from './Institution.tsx'
 import { asOf, date, course, modes, queueLabel, week, type Mode } from './workspace.ts'
 import type { Overlay } from './Dialogs.tsx'
-import type { DemoStore } from './storage.ts'
+import { filters, type DemoStore } from './storage.ts'
 
 type Open = (value:Overlay) => void
 type Navigation = { group:string, mode:Mode, navigate:(mode:Mode, group:string) => void }
@@ -70,13 +70,21 @@ export function Dateline({show}:{show:Open}) {
   </div>
 }
 
-export function Progress({completed, total}: {completed:number, total:number}) {
+export function Progress({completed, total, filter, searching, toggle}: {
+  completed:number, total:number, filter:string, searching:boolean, toggle:() => void
+}) {
+  const remaining = total - completed
+  const limited = filter === 'Unreviewed'
+  const shortcut = !searching && (limited || (filter === filters[0] && completed > 0 && remaining > 0))
   return <div className="progress" aria-live="polite" aria-atomic="true">
     {completed === total ? <Check aria-hidden/> : <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden>
       <circle cx="10" cy="10" r="8" stroke="var(--track)" strokeWidth="2.5"/>
       <circle cx="10" cy="10" r="8" pathLength="100" strokeWidth="2.5" strokeDasharray="100" strokeDashoffset={100 - 100 * completed / total} transform="rotate(-90 10 10)"/>
     </svg>}
-    <span>{completed} of {total} reviewed</span>
+    <span className={shortcut ? 'sr-only' : undefined}>{completed} of {total} reviewed</span>
+    {shortcut && <button type="button" aria-controls="student-queue" onClick={toggle}>
+      {limited ? `Show all ${total}` : `Show ${remaining} remaining`}
+    </button>}
   </div>
 }
 

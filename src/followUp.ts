@@ -6,10 +6,11 @@ export const shortTitle = (title: string) => title.split(' - ')[0]
 export function reason(c: Case) {
   const count = c.missing.length
   if (c.missing.includes(c.midterm)) {
-    return count === 1 ? 'Midterm marked missing' : `${count} missing, including the midterm`
+    return count === 1 ? 'Midterm missing' : `${count} missing, including midterm`
   }
   const gap = count > 1 ? `${count} missing` : count ? `${shortTitle(c.missing[0].item.title)} missing` : ''
-  return [c.lowMidterm != null ? `Midterm ${c.lowMidterm}%` : '', gap].filter(Boolean).join(' · ')
+  if (c.lowMidterm != null) return gap ? `${gap}, midterm ${c.lowMidterm}%` : `Midterm ${c.lowMidterm}%`
+  return gap
     || (c.pending.length ? 'Waiting for feedback' : c.midterm.state === 'excused' ? 'Midterm excused' : 'No priority flags')
 }
 
