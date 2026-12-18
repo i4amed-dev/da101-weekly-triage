@@ -12,6 +12,7 @@ import { asOf, course, date, followUp, grading, keyOf, modes, roster, type Entry
 import { firstName, reason, shortTitle } from './followUp.ts'
 import type { Case } from './triage.ts'
 import { filters, useDemo, type DemoStore } from './storage.ts'
+import { SplitView } from './SplitView.tsx'
 import './style.css'
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -208,8 +209,8 @@ function Workspace({demo}: { demo: DemoStore }) {
   return <TooltipProvider delayDuration={400}>
     <div className="desk">
       <CourseHeader {...{group, mode, navigate, show, editCount}} status={demo.status} counts={modes.map(m => queues[m].length)}/>
-      <main className="workspace">
-        <section className="queue" aria-label="Student queue">
+      <SplitView preferred={demo.listWidth} saveWidth={listWidth => update({ listWidth })}>
+        <section id="student-queue" className="queue" aria-label="Student queue">
           <div className="queue-head">
             <div className="queue-top">
               <h1 className={searching || filter !== filters[0] ? 'sr-only' : undefined}>Weekly Triage</h1>
@@ -255,7 +256,7 @@ function Workspace({demo}: { demo: DemoStore }) {
             : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
               <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
         </div>
-      </main>
+      </SplitView>
     </div>
     <Schedule open={overlay === 'schedule'} change={show} restore={restore} openGroup={id => {
       focusResult.current = true

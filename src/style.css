@@ -84,7 +84,7 @@ button,.lab-link {
 .section-head,.progress,.undo,.profile-name,.context,.to-line,.draft-tools,
 .draft-tools [role=status],.state,.queue footer,.decisions,.meta { display:flex;align-items:center }
 .desk { display:grid;grid-template-rows:var(--bar) minmax(0,1fr);height:max(680px,100dvh);min-width:770px }
-.workspace,.masthead { display:grid;grid-template-columns:var(--rail) minmax(0,1fr) }
+.workspace,.masthead { display:grid }
 .workspace { grid-template-rows:minmax(0,1fr) }
 .masthead { grid-template-columns:var(--rail) minmax(0,1fr) auto; border-bottom:1px solid var(--line); align-items:center }
 .brand { margin-left:var(--pad); gap:11px; font:600 clamp(21px,1.8vw,25px)/1 var(--font-serif); letter-spacing:-.045em; white-space:nowrap }
@@ -114,8 +114,43 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .lecturer { width:34px;height:34px; display:grid;place-items:center;margin-left:12px; border-radius:50%;background:#efe6e7;color:#712439;font-size:12px;font-weight:600 }
 .storage-warning { position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;padding:8px 14px;border:1px solid #efded0;background:#fff9ed;color:#782e14;border-radius:8px;pointer-events:none }
 
-/* The rail keeps the same width across queues, search, and review. */
+/* The separator has a wider hit area than its visible rule. Keep the masthead fixed. */
+.divider {
+  position:relative; z-index:3; align-self:stretch; justify-self:center;
+  display:grid; place-items:center; width:16px; touch-action:none;
+  cursor:col-resize; user-select:none; -webkit-user-select:none;
+}
+.divider::before {
+  content:""; position:absolute; top:0; bottom:0; width:2px;
+  background:var(--primary); opacity:0; transition:opacity .15s;
+}
+.grip {
+  display:grid; place-items:center; width:11px; height:38px; border-radius:8px;
+  border:1px solid #d9d6d2; color:#96908e; background:white;
+  box-shadow:0 1px 3px #45342d0c; z-index:1; transition:background .15s,border-color .15s,color .15s;
+}
+.grip i { width:3px; height:3px; border-radius:100%; background:currentColor; box-shadow:0 6px currentColor,0 -6px currentColor }
+.divider:focus-visible { outline:none }
+.divider:is(:hover,:focus-visible)::before { opacity:.42 }
+.divider:is(:hover,:focus-visible) .grip { border-color:var(--primary); color:var(--primary) }
+.divider:focus-visible .grip { box-shadow:0 0 0 3px #79223920 }
+.size-hint {
+  position:absolute; left:21px; white-space:nowrap; background:var(--ink); color:white; z-index:3;
+  font-size:12px; font-weight:450; font-variant-numeric:tabular-nums; padding:6px 10px;
+  border-radius:6px; pointer-events:none; opacity:0; transition:opacity 100ms;
+}
+.divider:is(:hover,:focus-visible) .size-hint { opacity:1; transition-delay:410ms }
+.size-hint span + span,.divider:focus-visible .size-hint span:first-child { display:none }
+.divider:focus-visible .size-hint span + span { display:inline }
+.workspace[data-resizing=true] { user-select:none; -webkit-user-select:none; cursor:col-resize }
+.workspace[data-resizing=true] > :not(.divider) { pointer-events:none }
+.workspace[data-resizing=true] .divider::before,.workspace[data-resizing=true] .size-hint { opacity:1; transition:none }
+.workspace[data-resizing=true] .grip { background:var(--primary); color:white; border-color:var(--primary) }
+
+/* Local sizes follow the panel width, including while dragging. */
 .queue {
+  container:queue / inline-size;
+  --pad:clamp(17px,12cqw - 16px,40px);
   --inset:calc(var(--pad) - 14px);
   display:grid; grid-template-rows:auto minmax(0,1fr) clamp(58px,7.7dvh,80px);
   background:#f8f7f5; border-right:1px solid var(--line); min-height:0;
@@ -123,7 +158,7 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .queue-head { padding:clamp(15px,3.2dvh,40px) var(--pad) 0 }
 .queue-top { position:relative;height:38px; gap:4px; color:#565255; margin-right:-6px }
 .queue-top > :first-child:not(.sr-only),.queue-top > .sr-only + :not(.search) { margin-right:auto }
-.queue-top h1 { padding-top:5px; font-size:clamp(24px,2.23vw,32px); color:var(--ink); white-space:nowrap }
+.queue-top h1 { padding-top:5px; font-size:clamp(23px,7.6cqw,32px); color:var(--ink); white-space:nowrap }
 .search { min-width:0; flex:1; background:white; border-radius:7px; padding:2px 4px 2px 9px; border:1px solid var(--line) }
 .search:focus-within { border-color:var(--primary); box-shadow:0 0 0 2px #78243e14 }
 .search input { border:0; box-shadow:none; outline:0; min-width:0; height:30px; padding:0 8px }
@@ -165,7 +200,7 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 
 /* Stable reading column for the whole course, independent of record length. */
 .sheet {
-  min-height:0; width:min(78%,720px); margin:0 auto; display:grid;
+  container:sheet / inline-size; min-height:0; width:min(720px,65% + 130px,100% - 55px); margin:0 auto; display:grid;
   grid-template-rows:clamp(72px,10.5dvh,123px) minmax(0,1fr);
 }
 .dateline { justify-content:space-between; color:var(--gray); font-size:13px }
@@ -178,8 +213,8 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .detail { min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr); padding-top:clamp(10px,3dvh,42px) }
 .profile { padding-bottom:clamp(22px,4.65dvh,64px) }
 .profile-name { justify-content:space-between; gap:10px }
-.profile h2 { font-size:clamp(38px,3.8vw,56px); line-height:1.12; font-weight:450; letter-spacing:-.048em; padding-top:.09em }
-.profile-name button { display:flex;align-items:center;justify-content:flex-end;gap:6px; font-size:13.5px; font-weight:530;white-space:nowrap;width:120px;height:35px }
+.profile h2 { font-size:clamp(30px,7.2cqw,52px); line-height:1.12; font-weight:450; letter-spacing:-.048em; padding-top:.09em }
+.profile-name button { flex-shrink:0; display:flex;align-items:center;justify-content:flex-end;gap:6px; font-size:13.5px; font-weight:530;white-space:nowrap;width:120px;height:35px }
 .profile-name button:hover { text-decoration:underline; text-underline-offset:4px }
 .profile-name svg { width:15px; height:15px }
 .meta { color:var(--gray); gap:9px; font-size:14px; flex-wrap:wrap; padding-top:3px }
@@ -306,34 +341,15 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 
 
 @media (max-width:1190px) {
-  .sheet { width:84% }
   nav { padding-left:18px }
-  .identity strong { font-size:14px }
-  .reason { font-size:12.5px }
-
-  .queue footer,.queue footer button { font-size:12px }
-  .queue footer { gap:5px }
 }
 @media (max-width:1020px) {
-  .sheet { width:87% }
   .brand { gap:8px;font-size:21px }
   .brand img { width:26px }
   .utilities { gap:1px }
   .lecturer { margin-left:6px }
   nav { font-size:13px;gap:18px;padding-left:0 }
   nav button span { margin-left:0 }
-  .profile h2 { font-size:36px }
-  .profile-name button { width:105px;font-size:12.5px }
-  .meta { font-size:13px }
-  .groups button,.dateline { font-size:12px }
-  .work { grid-template-columns:minmax(0,1fr) 85px 96px; gap:6px }
-  .work,.work div,.work small { font-size:13px }
-  .work .state,.work-date { font-size:12px }
-
-  .queue ol:not(.grouped) .identity strong { font-size:13px }
-  .queue ol:not(.grouped) .reason { font-size:12px }
-  .queue ol:not(.grouped) .student { padding-block:10px }
-  .next-step p,.marksheet strong { font-size:15px }
 }
 @media (max-width:895px) {
   :root { --rail:277px; --pad:19px }
@@ -341,15 +357,35 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   .utilities { margin-right:12px }
   .lecturer { width:30px;height:30px }
   nav button span { font-size:11px; min-width:2ch }
-  .sheet { width:88% }
-  .profile h2 { font-size:32px }
-  .detail[data-follow=false] h2 { font-size:30px }
+}
+@container queue (width < 356px) {
+  .identity strong { font-size:14px }
+  .reason { font-size:12.5px }
+  .groups button,footer,footer button { font-size:12px }
+  #queue-help { gap:5px; font-size:12px }
+  #queue-help button { font-size:12px }
+  ol:not(.grouped) .identity strong { font-size:13.5px }
+  ol:not(.grouped) .reason { font-size:12px }
+  ol:not(.grouped) .student { padding-block:10px }
+}
+@container queue (width < 300px) {
+  #queue-help > button { padding-inline:4px;gap:4px }
+  #queue-help > span[role=status] { font-size:11px;line-height:1.2 }
+}
+@container sheet (width < 565px) {
+  .profile-name button { width:105px;font-size:12.5px }
+  .meta { font-size:13px }
+  .dateline { font-size:12px }
+  .work { grid-template-columns:minmax(0,1fr) 85px 96px; gap:6px }
+  .work,.work div,.work small { font-size:13px }
+  .work .state,.work-date { font-size:12px }
+  .next-step p,.marksheet strong { font-size:15px }
+}
+@container sheet (width < 480px) {
   .marksheet li { gap:7px;grid-template-columns:22px minmax(0,1fr) 17% 24% }
   .dateline { font-size:11.5px }
   .course { gap:5px }
   .course .week::before { padding-right:5px }
-  .queue footer > button { padding-inline:4px;gap:4px }
-  .queue footer > span[role=status] { font-size:11px;line-height:1.2 }
   .next-step p { font-size:14px }
 }
 @media (max-height:760px) {
@@ -358,7 +394,7 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   .next-step { margin-top:27px }
   .queue-head { padding-top:14px }
   .student { padding-block:5px }
-  .identity strong { font-size:14.5px }
+
   .queue ol { padding-bottom:2px }
 }
 @keyframes record-in { from { opacity:.62 } }

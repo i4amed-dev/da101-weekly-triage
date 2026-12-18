@@ -6,9 +6,9 @@ export const demoKey = `kestrel:${course.id}:${asOf}:weekly-triage:v1`
 export const filters = ['All priorities', 'High', 'Review', 'Unreviewed'] as const
 type Location = { mode: Mode, group: string, selection: string, filter: string, recipient: string }
 export const home: Location = {mode:'Follow-up', group:'', selection:'', filter:filters[0], recipient:'student'}
-type Demo = { reviewed: string[], edits: Record<string, string>, location: Location }
+type Demo = { listWidth:number | null, reviewed: string[], edits: Record<string, string>, location: Location }
 type State = 'local' | 'temporary' | 'invalid' | 'reset-failed'
-const blank = (): Demo => ({ reviewed: [], edits: {}, location: home })
+const blank = (): Demo => ({ listWidth:null, reviewed: [], edits: {}, location: home })
 
 // Only store edits to known templates. Never write source records or computed grades.
 const originals = new Map<string, string>()
@@ -42,7 +42,8 @@ function decode(raw: string | null): Demo {
   for (const [id, text] of Object.entries(value.edits)) {
     if (originals.has(id) && typeof text === 'string' && text !== originals.get(id)) edits[id] = text
   }
-  return { location, edits, reviewed: [...canReview].filter(id => value.reviewed.includes(id)) }
+  const listWidth = Number.isSafeInteger(value.listWidth) && value.listWidth > 0 ? value.listWidth : null
+  return { listWidth, location, edits, reviewed: [...canReview].filter(id => value.reviewed.includes(id)) }
 }
 
 function read(): {data:Demo, status:State} {
@@ -103,7 +104,7 @@ export function useDemo() {
       try {
         const data = decode(e.newValue)
         // Refresh saved work across tabs without stealing the current selection.
-        apply({...data, location:latest.current.data.location}, 'local')
+        apply({...data, location:latest.current.data.location, listWidth:latest.current.data.listWidth}, 'local')
       } catch { apply(latest.current.data, 'invalid') }
     }
     window.addEventListener('storage', receive)
