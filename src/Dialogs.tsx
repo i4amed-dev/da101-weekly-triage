@@ -12,7 +12,7 @@ import { Composer } from './Composer.tsx'
 import { midtermThreshold, reviewDays, type Case } from './triage.ts'
 import { asOf, briefFor, course, modes, roster, stamp, start, total, week, type Edits, type Mode } from './workspace.ts'
 
-export type Overlay = 'actions' | 'rules' | 'brief' | 'reset' | 'edits' | 'schedule' | null
+export type Overlay = 'actions' | 'rules' | 'brief' | 'reset' | 'edits' | 'schedule' | 'message' | null
 type Change = (value: Overlay) => void
 interface Modal { open: boolean, change: Change, restore: (event: Event) => void }
 

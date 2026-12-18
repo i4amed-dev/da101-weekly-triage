@@ -1,5 +1,5 @@
-import { ArrowRight, Check, CalendarClock, ChevronRight, CircleHelp, CircleMinus, Clock3, Undo2, Flag, CircleDot } from 'lucide-react'
-import { Initials } from './Initials.tsx'
+import { ArrowRight, Check, PenLine, ArrowUpRight, CircleHelp, CircleMinus, Clock3, Undo2, Flag, CircleDot, FileText, ListChecks, ScrollText } from 'lucide-react'
+import type { Overlay } from './Dialogs.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,7 +14,7 @@ export function Priority({ person, explain }: { person: Case, explain?: () => vo
   if (!level) return null
   if (explain) return <button className={'priority ' + level} onClick={explain}
     aria-haspopup="dialog" aria-label={level + ' priority. Why this student?'}>
-    {level} <CircleHelp aria-hidden/>
+    {level === 'High' ? 'High priority' : 'Review'} <CircleHelp aria-hidden/>
   </button>
   return <Badge className={'priority ' + level}>
     {level === 'High' ? <Flag aria-hidden fill="currentColor"/> : <CircleDot aria-hidden/>}{level}
@@ -30,27 +30,36 @@ function NextStep({person, ta}: {person: Case, ta:boolean}) {
 }
 
 type Recipient = { recipient: string, setRecipient: (value: string) => void }
-function FollowUp({ person, recipient, setRecipient, ...drafts }: { person: Case } & Edits & Recipient) {
+type Writing = { open:boolean, show:(value:Overlay) => void, restore:(event:Event) => void }
+
+function FollowUp({ person, recipient, setRecipient, open, show, restore, ...drafts }:
+  { person: Case } & Edits & Recipient & Writing) {
   const toTA = recipient === 'ta'
-  return <Tabs value={recipient} onValueChange={setRecipient} className="follow">
-    <p className="advice"><CalendarClock aria-hidden/><NextStep person={person} ta={toTA}/></p>
-    <div className="letter">
-      <div className="to-line">
-        <h3>To <strong>{toTA ? person.group.ta : person.student.name}</strong></h3>
-        <TabsList aria-label="Draft recipient" data-recipient={recipient}>
-          <TabsTrigger value="student">Student</TabsTrigger>
-          <TabsTrigger value="ta">TA</TabsTrigger>
-        </TabsList>
-      </div>
-      {['student', 'ta'].map(type => {
-        const ta = type === 'ta'
-        return <TabsContent key={type} value={type} tabIndex={-1}>
-          <Composer coach={{ person, ta }} id={person.student.id + '-' + type}
-            original={suggestion(person, ta).draft} {...drafts}/>
-        </TabsContent>
-      })}
-    </div>
-  </Tabs>
+  return <Dialog open={open} onOpenChange={value => show(value ? 'message' : null)}>
+    <DialogTrigger asChild><Button className="compose-button"><PenLine/>Draft message</Button></DialogTrigger>
+    <DialogContent className="message-dialog sm:max-w-[640px]" onCloseAutoFocus={restore}>
+      <DialogHeader>
+        <DialogTitle>Draft message</DialogTitle>
+        <DialogDescription><NextStep person={person} ta={toTA}/></DialogDescription>
+      </DialogHeader>
+      <Tabs value={recipient} onValueChange={setRecipient} className="follow">
+        <div className="to-line">
+          <span>To <strong>{toTA ? person.group.ta : person.student.name}</strong></span>
+          <TabsList aria-label="Draft recipient" data-recipient={recipient}>
+            <TabsTrigger value="student">Student</TabsTrigger>
+            <TabsTrigger value="ta">TA</TabsTrigger>
+          </TabsList>
+        </div>
+        {['student', 'ta'].map(type => {
+          const ta = type === 'ta'
+          return <TabsContent key={type} value={type} tabIndex={-1}>
+            <Composer coach={{ person, ta }} id={person.student.id + '-' + type}
+              original={suggestion(person, ta).draft} {...drafts}/>
+          </TabsContent>
+        })}
+      </Tabs>
+    </DialogContent>
+  </Dialog>
 }
 
 function workStatus(e: Evidence) {
@@ -93,9 +102,8 @@ function Recent({ person }:{person:Case}) {
   return <section className="recent">
     <div className="section-head">
       <h3>Coursework <span className="sr-only">{date(start)} – {date(asOf)}</span></h3>
-      {missing > 0 && <span className="key"><CircleMinus aria-hidden/>{missing} missing</span>}
       <Dialog>
-        <DialogTrigger asChild><Button variant="ghost" size="sm" aria-label="Coursework details">Details<ChevronRight/></Button></DialogTrigger>
+        <DialogTrigger asChild><Button variant="ghost" size="sm" aria-label="Coursework details">Details<ArrowUpRight/></Button></DialogTrigger>
         <DialogContent className="coursework-dialog sm:max-w-[640px]">
           <DialogHeader>
             <DialogTitle>{person.student.name}</DialogTitle>
@@ -113,21 +121,22 @@ function Recent({ person }:{person:Case}) {
     <ol className="marksheet" aria-label="Items by due date">
       {[...person.recent].reverse().map(e => {
         const low = e.item.id === 'M1' && person.lowMidterm != null
+        const Icon = e.item.category === 'exam' ? ScrollText : e.item.category === 'quiz' ? ListChecks : FileText
         return <li key={e.item.id}>
-          <span className={'state ' + (low ? 'low' : e.state)}>
-            {e.state === 'missing' ? <><CircleMinus aria-hidden/><span className="sr-only">Missing</span></>
-              : e.state === 'pending' ? <><span className="sr-only">{shortTitle(e.item.title)} awaits grading</span>Pending</>
-              : <>{low && 'Low · '}{workStatus(e)}</>}
-          </span>
+          <Icon aria-hidden/>
           <strong>{shortTitle(e.item.title)}</strong>
           <time dateTime={e.due} title={stamp(e.due)}><span className="sr-only">Due </span>{date(e.due)}</time>
+          <span className={'state ' + (low ? 'low' : e.state)}>
+            {e.state === 'pending' ? <><span className="sr-only">{shortTitle(e.item.title)} awaits grading</span>Pending</>
+              : <>{low && 'Low · '}<span>{workStatus(e)}</span></>}
+          </span>
         </li>
       })}
     </ol>
   </section>
 }
 
-export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipient, setRecipient, explain, hasNext }: Review & Edits & Recipient & {
+export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipient, setRecipient, explain, hasNext, ...writing }: Review & Edits & Recipient & Writing & {
   entry: Entry, mode: Mode, explain: () => void, hasNext: boolean
 }) {
   const { person: c, evidence } = entry
@@ -135,15 +144,15 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
   const done = reviewed.has(c.student.id)
   return <article className="detail" data-follow={mode === 'Follow-up'} aria-labelledby="student-name">
     <header className="profile">
-      <Initials name={c.student.name}/>
-      <div>
-        <div className="profile-name">
-          <h2 id="student-name">{c.student.name}</h2>{!evidence && <Priority person={c} explain={explain}/>}
-        </div>
-        <div className="meta"><b>{c.student.id}</b><span>{c.group.name}</span><span>TA {c.group.ta}</span>{mode !== 'Follow-up' && <span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span>}</div>
+      <div className="profile-name">
+        <h2 id="student-name">{c.student.name}</h2>
+        {!evidence && <Priority person={c} explain={explain}/>}
       </div>
-      {mode === 'Follow-up' && <Button variant="outline" className="review-button" data-done={done}
-        onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : hasNext ? <>Review &amp; next <ArrowRight/></> : <><Check/>Mark reviewed</>}</Button>}
+      <div className="meta">
+        <span className={mode === 'Follow-up' ? 'sr-only' : ''}>{c.student.id}</span>
+        <span>{c.group.name}</span><span>TA {c.group.ta}</span>
+        {mode !== 'Follow-up' && <span>Lab {c.group.lab.slice(0,3)} {c.group.lab.slice(-5)}</span>}
+      </div>
     </header>
     <div className="detail-body" tabIndex={mode === 'All students' ? 0 : undefined}
       role="region" aria-label="Student record">
@@ -165,7 +174,15 @@ export function RecordPanel({ entry, mode, reviewed, toggle, edits, save, recipi
             : c.missing.length ? 'No reason is recorded for the missing work.' : ''}</span>
         </div>}
       </section>}
-      {c.priority && !evidence && <FollowUp person={c} edits={edits} save={save} recipient={recipient} setRecipient={setRecipient}/>}
+      {c.priority && !evidence && <section className="next-step">
+        <h3>Next step</h3>
+        <p><NextStep person={c} ta={false}/></p>
+        <div className="decisions">
+          <FollowUp person={c} edits={edits} save={save} recipient={recipient} setRecipient={setRecipient} {...writing}/>
+          {mode === 'Follow-up' && <Button variant="outline" className="review-button" data-done={done}
+            onClick={() => toggle(c)}>{done ? <><Undo2/> Reopen</> : hasNext ? <>Review &amp; next <ArrowRight/></> : <><Check/>Mark reviewed</>}</Button>}
+        </div>
+      </section>}
       {mode === 'All students' && <section className="record">
         <h3>Other coursework</h3>
         <p>Quiz scores show the best graded attempt per quiz. The lowest quiz is dropped only in the course grade.</p>

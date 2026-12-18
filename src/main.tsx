@@ -1,11 +1,9 @@
 import { StrictMode, useEffect, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowUp, Check, Inbox, ListFilter, Search, X } from 'lucide-react'
+import { Check, Inbox, ListFilter, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Initials } from './Initials.tsx'
-import { CourseHeader, ReviewHeader, Progress } from './CourseHeader.tsx'
-import { Kbd } from '@/components/ui/kbd'
+import { CourseHeader, GroupPicker, Dateline, BriefButton, Progress } from './CourseHeader.tsx'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
 import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
@@ -46,17 +44,19 @@ function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
             choose(keyOf(entries[next]))
             list.current!.querySelectorAll('button')[next].focus()
           }}>
-          <span className="student-image" aria-hidden>
-            <Initials name={person.student.name}/>{done && <i><Check/></i>}
-          </span>
           <span className="student-copy">
-            <span className="identity"><strong>{person.student.name}</strong><span>{grouped ? <abbr title={person.group.name} aria-label={person.group.name}>{person.group.id}</abbr> : person.group.name}</span></span>
+            <span className="identity">
+              <strong>{person.student.name}{done && <Check aria-hidden/>}</strong>
+              {evidence && <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span>}
+              {grouped ? <span><abbr title={person.group.name} aria-label={person.group.name}>{person.group.id}</abbr></span>
+                : !evidence && <Priority person={person}/>}
+            </span>
             <span className="reason">{evidence
-              ? shortTitle(evidence.item.title) + ' · Submitted ' + date(evidence.row!.submitted_at!)
-              : reason(person)}{showID && <> · {person.student.id}</>}</span>
+              ? shortTitle(evidence.item.title) + ' · ' + date(evidence.row!.submitted_at!) + ' · ' + person.group.id
+              : showID ? person.student.id + ' · ' + person.group.name : reason(person)}</span>
           </span>
           {done && <span className="sr-only">Reviewed</span>}
-          {evidence ? <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span> : grouped ? <span className="sr-only">{person.priority}</span> : <Priority person={person}/>}
+          {grouped && <span className="sr-only">{person.priority}</span>}
         </button>
       </li>
     })}
@@ -104,6 +104,13 @@ function Workspace({demo}: { demo: DemoStore }) {
     focusResult.current = false
   }
 
+  const [searching, setSearching] = useState(false)
+  const startSearch = useRef<HTMLButtonElement>(null)
+  function finishSearch() {
+    setQuery('')
+    setSearching(false)
+    requestAnimationFrame(() => startSearch.current?.focus())
+  }
   const [query, setQuery] = useState('')
   const [last, setLast] = useState<Case>()
   const list = useRef<HTMLOListElement>(null)
@@ -125,10 +132,11 @@ function Workspace({demo}: { demo: DemoStore }) {
   const drafts = { edits, save }
 
   function clear() {
-    setQuery('')
+    finishSearch()
     update({}, {filter:filters[0], recipient:'student'})
   }
   function navigate(m: Mode, g: string, target = current?.person, type = 'student') {
+    setSearching(false)
     setQuery('')
     setLast(undefined)
     const keep = target && (!g || target.group.id === g)
@@ -147,7 +155,7 @@ function Workspace({demo}: { demo: DemoStore }) {
     const [student, type] = id.split('-')
     navigate('Follow-up', '', followUp.find(c => c.student.id === student), type)
     focusResult.current = true
-    show(null)
+    show('message')
   }
   function focusCurrent() {
     const target = list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
@@ -178,6 +186,7 @@ function Workspace({demo}: { demo: DemoStore }) {
           !activeDialog.current && !document.querySelector('[role="dialog"],[role="listbox"]') &&
           !(event.target instanceof Element && event.target.closest('input,textarea,[contenteditable]'))) {
         event.preventDefault()
+        setSearching(true)
         search.current?.select()
         return
       }
@@ -198,42 +207,51 @@ function Workspace({demo}: { demo: DemoStore }) {
 
   return <TooltipProvider delayDuration={400}>
     <div className="desk">
-      <CourseHeader show={show} status={demo.status}/>
-      <main className="stage">
-        <ReviewHeader {...{group, mode, navigate, show, editCount}} counts={modes.map(m => queues[m].length)}/>
-        <div className="wrap workspace">
-          <section className="queue" aria-label="Student queue">
+      <CourseHeader {...{group, mode, navigate, show, editCount}} status={demo.status} counts={modes.map(m => queues[m].length)}/>
+      <main className="workspace">
+        <section className="queue" aria-label="Student queue">
+          <div className="queue-head">
             <div className="queue-top">
-              <div className="search">
+              <h1 className={searching || filter !== filters[0] ? 'sr-only' : undefined}>Weekly Triage</h1>
+              {!searching && filter !== filters[0] && <Button variant="ghost" size="sm" onClick={clear} aria-label={'Clear ' + filter + ' filter'}>{filter}<X/></Button>}
+              {searching ? <div className="search">
                 <Search aria-hidden/>
-                <Input ref={search} aria-keyshortcuts="/" value={query} aria-label="Search students" placeholder="Name or student ID"
+                <Input ref={search} autoFocus aria-keyshortcuts="/" value={query} aria-label="Search students" placeholder="Name or student ID"
                   onChange={e => { setQuery(e.target.value); setLast(undefined) }}
                   onKeyDown={e => {
-                    if (e.key === 'Escape') setQuery('')
+                    if (e.key === 'Escape') finishSearch()
                     if (e.key === 'Enter') list.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
                   }}/>
-                {!query && <Kbd aria-hidden>/</Kbd>}
-                {query && <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={() => setQuery('')}><X/></Button>}
-              </div>
+                <Button aria-label="Clear search" variant="ghost" size="icon-xs" onClick={finishSearch}><X/></Button>
+              </div> : <Button ref={startSearch} variant="ghost" size="icon-sm" aria-label="Find a student" title="Search students (/)"
+                aria-keyshortcuts="/" onClick={() => setSearching(true)}><Search/></Button>}
               {mode === 'Follow-up' && <Select value={filter} onValueChange={f => { update({}, {filter:f, recipient:'student'}); setLast(undefined) }}>
-                <SelectTrigger size="sm" className="filter" aria-label="Filter by priority or review status">
-                  <ListFilter/>{filter}
+                <SelectTrigger size="sm" className="priority-filter" data-active={filter !== filters[0]} title={filter === filters[0] ? 'Filter by priority or review status' : filter} aria-label="Filter by priority or review status">
+                  <ListFilter/><span className="sr-only">{filter}</span>
                 </SelectTrigger>
                 <SelectContent position="popper" align="end">{filters.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
               </Select>}
             </div>
-            <Queue grouped={mode === 'Follow-up'} showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
-            <footer id="queue-help">
-              {resetNotice && !last && demo.status !== 'reset-failed' ? <div className="undo" role="status">Demo reset</div> : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
-                <Check/> <span>{firstName(last.student.name)} reviewed</span>
+            <GroupPicker {...{group,mode,navigate}}/>
+          </div>
+          <Queue grouped={mode === 'Follow-up'} showID={mode === 'All students'} key={mode + group + filter} {...{entries, current, reviewed, list}} choose={choose}/>
+          <footer id="queue-help">
+            <span className="sr-only">Use the up and down arrows to move between students.</span>
+            {mode === 'Follow-up' ? <Progress completed={completed} total={visible.length}/> :
+              <span>{entries.length} {mode === 'Needs grading' ? 'to grade' : entries.length === 1 ? 'student' : 'students'}</span>}
+            {resetNotice && !last && demo.status !== 'reset-failed' ? <span role="status">Demo reset</span>
+              : last && reviewed.has(last.student.id) ? <div className="undo" role="status">
+                <span className="sr-only">{firstName(last.student.name)} reviewed</span>
                 <Button variant="link" size="sm" onClick={() => toggle(last)}>Undo</Button>
-              </div> : <div className="hint"><Kbd><ArrowUp/></Kbd><Kbd><ArrowDown/></Kbd> Navigate{(filter !== filters[0] || query) && <span className="match-count">{entries.length} {entries.length === 1 ? 'result' : 'results'}</span>}</div>}
-              {mode === 'Follow-up' && <Progress completed={completed} total={visible.length}/>}
-            </footer>
-          </section>
+              </div> : null}
+            <BriefButton show={show}/>
+          </footer>
+        </section>
+        <div className="sheet">
+          <Dateline show={show}/>
           <span role="status" className="sr-only">{entries.length} results. {current?.person.student.name}</span>
           {current ? <RecordPanel explain={() => show('rules')} hasNext={hasNext} key={mode + keyOf(current)} entry={current} recipient={recipient} setRecipient={type => choose(keyOf(current), type)}
-            {...{mode, reviewed, toggle, ...drafts}}/>
+            open={overlay === 'message'} {...{mode, reviewed, toggle, restore, show, ...drafts}}/>
             : <div className="empty"><Inbox/><h2>{filter === 'Unreviewed' && !query ? 'All caught up' : 'No matching students'}</h2>
               <Button variant="outline" onClick={clear}>Clear filters</Button></div>}
         </div>
