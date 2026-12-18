@@ -8,15 +8,15 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 
 ## Try it in a minute
 
-1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Select **High** beside her name to see why she comes first. Four items are marked missing, including the Oct 21 midterm. Choose **Details** to see the last visit on Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
-2. Select **Group 2** beside the queue tabs. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
-3. Switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
-4. Choose **Review & next**. Refresh. Group 2 has one review complete. Open **Drafts** to return to Lea’s note.
-5. In **Needs grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
+1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Select **High priority** beside her name to see why she comes first. Four items are marked missing, including the Oct 21 midterm. Choose **Details** to see the last visit on Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
+2. Select **Group 2** above the student list. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
+3. Choose **Draft message** and switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
+4. Close the editor and choose **Review & next**. Refresh. Group 2 has one review complete. Open **Drafts** to return to Lea’s note.
+5. In **Grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
 
 ## Course schedule
 
-Select **Data Analysis 1** in the header, **Week 8 of 14** beside the date or **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
+Select **DA101 · Week 8** above the student name or **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
 
 The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times and the standard deadlines in the export. It assumes each lab meets every week. There is no separate holiday or cancellation calendar. Student records show individual extensions. Browsing another week leaves the review window fixed at Oct 28.
 
@@ -24,21 +24,21 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 - **Review & next** marks the current case reviewed and advances to the next unreviewed match, wrapping once. When no other unreviewed case matches, the button changes to **Mark reviewed**. Neither action changes the priority or evidence. Use **Undo** immediately or **Reopen** on any reviewed student. Filter to **Unreviewed** to see the remaining work. Progress covers the selected lab group across all priorities.
 - **TA brief** prepares one editable note for a group’s assigned TA. The default group follows the active filter or selected student. Choose High only or High and Review. This covers the entire chosen group, including reviewed cases, regardless of name search. Drafts stay separate by group and priority scope. The template includes names and topics, with no grades, IDs or private reasons. Check the text before copying it.
-- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. Press **/** outside a text field to search the current queue by name or student ID. Accents are optional. To distinguish both students named Ana Jovanović, search for S001 or S017 in **All students** or **Quick actions**. Press Enter in search to focus the selected match. **All students** includes unflagged records.
-- In the list use ↑, ↓, Home or End. Tab to the review button, then the recipient tabs. Change recipients with ← or → and Tab to edit the draft. Escape closes dialogs. Keyboard navigation and the reduced-motion setting skip transitions.
+- **Quick actions** opens with ⌘K or Ctrl+K. Jump to any active student, switch queues, open a brief or review a case. Press **/** outside a text field to search the current queue by name or student ID. Accents are optional. To distinguish both students named Ana Jovanović, search for S001 or S017 in **Roster** or **Quick actions**. Press Enter in search to focus the selected match. **Roster** includes unflagged records.
+- In the list use ↑, ↓, Home or End. Tab to **Draft message** and press Enter. Change recipients with ← or → and Tab to edit. Escape leaves the assistant preview or closes the editor. The next Tab reaches **Review & next**. Keyboard navigation and the reduced-motion setting skip transitions.
 - Copying a draft never marks a case reviewed or sends a message.
 
 ## Saving, resuming and restarting
 
-**Saved locally** means the app uses this browser’s local storage. The [storage module](src/storage.ts) keeps review marks, edits, queue, group, priority filter, record and recipient under one key for this course snapshot. Student messages, TA notes and group briefs are saved separately as you type, even if you deliberately clear the text. Open **Drafts** to find them. **Reset draft** restores one template. **Undo reset** recovers the previous wording until the next edit, a change of draft or a refresh. A newer edit in a second tab also clears Undo. Search text, open dialogs, clipboard feedback and Undo history are temporary.
+The app saves progress in this browser’s local storage. The [storage module](src/storage.ts) keeps review marks, edits, queue, group, priority filter, record and recipient under one key for this course snapshot. Student messages, TA notes and group briefs are saved separately as you type, even if you deliberately clear the text. Open **Drafts** to find them. **Reset draft** restores one template. **Undo reset** recovers the previous wording until the next edit, a change of draft, closing the editor or a refresh. A newer edit in a second tab also clears Undo. Search text, open dialogs, clipboard feedback and Undo history are temporary.
 
-Choose **Reset demo** (the circular arrow on narrow screens) in the header or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
+Choose **Reset demo** (the circular arrow) in the header or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
 
 Storage is local to the browser profile and site. It is unencrypted, shared by pages on the same origin and unsuitable for real student information. Stick to fictional details. If the site cannot save, a warning appears and the current tab still works. If the saved record cannot be read, the app waits for a reset before replacing it.
 
 ## AI assist
 
-Open **AI assist** beside a student or TA draft. Preview **Concise**, **Supportive** or **Next step**. **Use this draft** replaces the entire draft. Choose **Undo rewrite** to restore the previous text before editing again or leaving the record.
+Open **AI assist** beside a student or TA draft. Preview **Concise**, **Supportive** or **Next step**. **Use this draft** replaces the entire draft. Choose **Undo rewrite** to restore the previous text before editing again or closing the editor.
 
 The [draft assistant](src/draftCoach.ts) runs inside the browser. A small nearest-neighbor classifier compares English words and word pairs with hand-written examples of blame, invitations and observations. Separate pattern checks flag some scores, IDs, email addresses and sensitive terms. The three suggestions are templates based on the recipient, course evidence and upcoming deadline. The assistant can miss problematic wording or flag neutral text. Review every suggestion. It makes no network requests, uses no language model service and has no effect on student priority.
 
@@ -67,7 +67,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
@@ -79,7 +79,7 @@ A place in the queue means there is recent evidence worth checking while Mila ca
 | --- | --- |
 | High | Midterm marked missing, two or more distinct missing items, or a graded midterm below 50% plus at least one missing item |
 | Review | One other missing item, or a graded midterm below 50% alone |
-| No flag | Neither rule applies. The record stays available in All students. |
+| No flag | Neither rule applies. The record stays available in Roster. |
 
 **50% is a triage threshold.** The grading policy sets an overall course pass mark only. Exactly 50% does not trigger a midterm flag. For example, Milica Radovanović is here because of Quiz 5.
 
@@ -105,9 +105,12 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 ## Interface
 
-The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The [course header](src/CourseHeader.tsx) features an original [shield](src/arms.svg) and [campus engraving](src/college.svg) for the fictional Kestrel Polytechnic. The date and week reflect the fixed snapshot. Lab controls apply to all three queues. The progress indicator below the follow-up list counts reviews in the selected group.
+The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The fictional Kestrel Polytechnic uses an original [shield](src/arms.svg). The date and week reflect the fixed snapshot.
 
-The left pane keeps seven follow-up cases in view at the target desktop sizes. The right pane shows four items in deadline order, with equal space per item. A minus in a circle means the platform marks the item missing. Select **Details** for full titles, timestamps and context. The editor scrolls internally so changing the message length keeps the copy action in place. Initials match the queue and record, with a checkmark for completed reviews. Student IDs in the directory, record and quick search distinguish students who share a name. The generated templates omit those IDs. The priority button opens an explanation using the selected student’s record. Underlines and switches track the active queue, lab and recipient. Short CSS transitions confirm review progress and clipboard changes. There is no external font or component service at runtime.
+- The left pane groups the seven follow-ups by priority. The lab filter applies to all three queues. A check beside a name marks a completed review. The ring counts reviews for that group.
+- The right pane shows four items in deadline order. Select **Details** for full titles, timestamps and context. The priority button explains why this student was flagged. Student IDs in the roster and quick search distinguish students who share a name.
+- **Draft message** opens a separate editor, so comparing records costs no scrolling. It takes an additional click to open a draft. Long edits scroll inside the field. The assistant uses the same space for its preview. The profile, list and main controls stay in place.
+- Keyboard navigation and reduced motion skip the fades. Fonts and components load locally. No external UI service runs in the browser.
 
 ## Scope and open questions
 
