@@ -30,7 +30,8 @@ The first is a verbatim paragraph from the longer build request. The other four 
 - Wrote [the decision note](DECISIONS.md) before the UI. Put a missing midterm first because checking a make-up arrangement can change the whole follow-up. Kept submissions awaiting a grade separate. Daniel’s Assignment 2 is waiting on Mila while his Quiz 6 is missing.
 - Built the queue with React, TypeScript and Vite. Used the frontend design and animation skills, shadcn/ui, Radix, Tailwind, cmdk and Lucide. Compared browser screenshots while cutting header rows, decoration and the permanent draft box. Opening a draft now costs a click. Mila can see all seven cases while reading a record.
 - Added local storage for review marks, edits and panel width. Kept each recipient’s text separate. For writing help, Codex supplied examples for a small local tone classifier, sensitive-text checks and three template variants. No chat or remote model. The classifier can miss problematic wording.
-- The final list uses the same four dated results as the record. A check on a result means graded. Review completion has its own mark by the name. Used a draggable divider with keyboard controls so users can change space without changing the evidence order.
+- Added a draggable divider with keyboard controls. Tried a strip of four coursework symbols beside each student. The requester found it busy and unhelpful. Their screenshot showed four reviewed students with checkmarks mixed in among 28 more marks.
+- Removed the strips and hover cards. Each row now has a short reason and one check only if reviewed. Put **Show remaining** beside the progress ring so the instructor can get straight to the three outstanding cases. Kept the full results in the selected record.
 
 ## What went wrong
 
@@ -42,15 +43,17 @@ The first is a verbatim paragraph from the longer build request. The other four 
 | Escape could close the assistant and editor together. | Reproduced with the keyboard. Put the preview inside the editor and checked focus after Escape. |
 | Fonts shifted the layout on load. A later row hover extended 5 px past the control. | Chromium’s layout shift observer caught the font change. Loaded the local fonts before rendering. Checked row bounds and kept the hover treatment inside the button. |
 | The offline test looked for the divider while the editor hid the background. | Playwright timed out. Moved the width check before opening the dialog, then reran the offline test. |
+| The review check squeezed Lea’s reason onto another line at the minimum panel width. | Compared row heights after reviewing the four cases in the screenshot. Moved the check to the name line. The browser test now measures all seven rows before and after each review. |
+| The footer moved slightly when the first review revealed the shortcut. | The layout shift observer identified the progress control. Reserved its space from the start and added it to the position checks at two window sizes. |
 
 ## Final checks
 
 - Compared the original course.json inside the ZIP with the runtime file using cmp. They matched exactly. An independent Python check reconciled 31 active students, four High, three Review and 11 submissions awaiting grading. The triage rules stayed unchanged through the redesign.
-- Used Node’s test runner and Playwright with Chromium and axe. All 14 unit tests and 44 browser tests passed locally. A fresh Git archive with npm ci from cache produced identical distribution files. GitHub CLI, Actions and Pages handled [publication](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50243455947).
+- Used Node’s test runner and Playwright with Chromium and axe. All 14 unit tests and 45 browser tests passed locally. A fresh Git archive with npm ci from cache produced identical distribution files. GitHub CLI, Actions and Pages handled [publication](https://github.com/i4amed-dev/da101-weekly-triage/actions/runs/50270877267).
 - Saved a Group 2 review and Lea’s TA draft in the previous build. Both survived the upgrade. Opened the standalone HTML offline, resized the list, saved an edit, reviewed a case, reloaded, applied and undid a rewrite and reset the demo. No remote requests or uncaught errors.
 - In a 906×828 browser on the live site, the layout shift observer reported no entries during load, selection, filtering, drafting and review. Checked both panel limits at 800, 906, 1280 and 1440 pixels wide. Testing did not include teachers, a screen reader, Safari or Firefox.
-- Ran all 44 Playwright tests again against the public URL in fresh signed-out Chromium sessions. All passed with no console errors or uncaught exceptions. The checks included keyboard navigation, all 28 result marks, clipboard readback and denial, draft persistence, resets, focus, reduced motion and automated accessibility checks.
+- Ran all 45 Playwright tests again against the public URL in fresh signed-out Chromium sessions. All passed with no console errors or uncaught exceptions. The checks included keyboard navigation, each of the seven summaries and 28 coursework results, the remaining work filter, clipboard readback and denial, draft persistence, resets, focus, reduced motion and automated accessibility checks.
 
 ## Time
 
-The last revision ran from about 06:39 to 06:55 UTC on Dec 18, about 16 minutes through the documentation check. Adding this to the previous 224 minutes gives about **4 hours of elapsed agent sessions**. This excludes time between requests and includes two unexplained clock gaps of roughly 54 and 48 minutes on Dec 17. Focused time during those gaps and the candidate’s personal time are unknown.
+Through the resizable version, the logged agent sessions totaled about 240 minutes. The list revision added about 10 minutes across two stretches on Dec 18, roughly 07:02–07:05 and 09:49–09:57 UTC. The clock gap at the continuation is excluded, as are intervals between requests. Total recorded session time is about 4 hours 10 minutes. That includes two earlier unexplained clock gaps of roughly 54 and 48 minutes on Dec 17. Focused time during the gaps and the candidate’s personal time are unknown.
