@@ -9,7 +9,7 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 ## Try it in a minute
 
 1. Start with Nour El-Sayed. If returning, choose **Reset demo** and confirm to restart. Select **High priority** beside her name to see why she comes first. Four items are marked missing, including the Oct 21 midterm. Choose **Details** to see the last visit on Oct 9. Check for a make-up arrangement before reaching out. A visit cannot tell you what happened.
-2. Select **Group 2** above the student list. Lea Horvat has a 44% midterm and a missing Assignment 2. She also completed Quiz 6. Offer to go over the midterm together.
+2. Hover over Lea Horvat’s four marks to preview her coursework. Choose **Group 2**, then select **Assignment 2** in her record. Her midterm was 44%, Assignment 2 is marked missing and Quiz 6 is complete. Close the details with Escape.
 3. Choose **Draft message** and switch **Student** to **TA**. Check that the recipient is Selin Aydın. Use **AI assist** to preview a shorter version. Edit the draft for Thursday’s lab and choose **Copy draft**. Nothing is sent. A failed copy selects the text for manual copying.
 4. Close the editor and choose **Review & next**. Refresh. Group 2 has one review complete. Open **Drafts** to return to Lea’s note.
 5. In **Grading**, find Mateo García López. His Assignment 2 was submitted on Oct 18. Mila owes him feedback.
@@ -19,6 +19,12 @@ Mila Novak has 15 minutes before her next lecture. The workspace opens on the st
 Select **DA101 · Week 8** above the student name or **Course schedule** in Quick actions. Use the arrows to browse all 14 weeks. Go back to week 8 to see the Wednesday snapshot, Thursday’s lab with Selin and Sunday’s deadlines for Assignment 3 and Quiz 7. Select a lab session to open the group’s follow-ups.
 
 The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times and the standard deadlines in the export. It assumes each lab meets every week. There is no separate holiday or cancellation calendar. Student records show individual extensions. Browsing another week leaves the review window fixed at Oct 28.
+
+## Comparing students
+
+- Read the four marks beside each name from left to right in the same order as **Coursework**. Hover to check dates and scores without leaving the current student. The minus means missing, the clock means awaiting grading and the exclamation point marks a midterm below 50%. A check here means graded. The separate check beside the name records your review.
+- Select a coursework row to see its full title and timing. Use ↑ and ↓ to move through the rows, Enter to inspect one and Escape to return to it.
+- Drag the divider to resize the list. Escape cancels a drag. With the divider focused, use ← and → for small changes or hold Shift for larger ones. Double-click or press Enter to restore the default width. A smaller window can temporarily limit the saved width.
 
 ## Working through a lab
 
@@ -30,9 +36,9 @@ The [schedule](src/Timetable.tsx) uses the term start, the recurring lab times a
 
 ## Saving, resuming and restarting
 
-The app saves progress in this browser’s local storage. The [storage module](src/storage.ts) keeps review marks, edits, queue, group, priority filter, record and recipient under one key for this course snapshot. Student messages, TA notes and group briefs are saved separately as you type, even if you deliberately clear the text. Open **Drafts** to find them. **Reset draft** restores one template. **Undo reset** recovers the previous wording until the next edit, a change of draft, closing the editor or a refresh. A newer edit in a second tab also clears Undo. Search text, open dialogs, clipboard feedback and Undo history are temporary.
+The app saves progress in this browser’s local storage. The [storage module](src/storage.ts) keeps the list width, review marks, edits, queue, group, priority filter, record and recipient under one key for this course snapshot. Student messages, TA notes and group briefs are saved separately as you type, even if you deliberately clear the text. Open **Drafts** to find them. **Reset draft** restores one template. **Undo reset** recovers the previous wording until the next edit, a change of draft, closing the editor or a refresh. A newer edit in a second tab also clears Undo. Search text, open dialogs, clipboard feedback and Undo history are temporary.
 
-Choose **Reset demo** (the circular arrow) in the header or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
+Choose **Reset demo** (the circular arrow) in the header or in Quick actions. Check the counts and confirm. This clears the demo’s key, returns to Nour with all groups showing and restores the default panel size and templates. The course export and other storage keys are untouched. Other open tabs receive edits, review marks and resets. Concurrent edits can overwrite one another.
 
 Storage is local to the browser profile and site. It is unencrypted, shared by pages on the same origin and unsuitable for real student information. Stick to fictional details. If the site cannot save, a warning appears and the current tab still works. If the saved record cannot be read, the app waits for a reset before replacing it.
 
@@ -67,7 +73,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. It also checks all 28 status marks, both divider limits, canceling a drag and restoring a saved width. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
