@@ -11,8 +11,10 @@ export function SplitView({ preferred, saveWidth, children }: {
   const handle = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const [live, setLive] = useState<number | null>(null)
-  const [space, setSpace] = useState(() => Math.max(770, document.documentElement.clientWidth))
-  const maximum = Math.min(540, Math.floor(space * .48), space - 474)
+  const [space, setSpace] = useState(() => Math.max(620, document.documentElement.clientWidth))
+  // In a narrow desktop window keep at least 338 px for the compact record.
+  const compactLimit = Math.min(310, space - 338)
+  const maximum = Math.min(540, Math.floor(space * .48), Math.max(compactLimit, space - 474))
   const standard = clamp(Math.max(space * .31, Math.min(302,space * .335)), 278, 438)
   const width = clamp(live ?? preferred ?? standard, minimum, maximum)
 

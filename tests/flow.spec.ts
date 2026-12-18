@@ -198,7 +198,7 @@ test('roster exposes exceptions, without medical or family notes', async ({ page
   await expect.poll(() => record.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
 })
 
-for (const [width, height] of [[800, 805], [906, 828], [1280, 720], [1280, 741], [1366, 768], [1280, 850], [1440, 900], [1440, 1000]]) {
+for (const [width, height] of [[620, 720], [655, 815], [800, 805], [906, 828], [1280, 720], [1280, 741], [1366, 768], [1280, 850], [1440, 900], [1440, 1000]]) {
   test(`all seven cases and their default copy buttons fit at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const rows = page.locator('ol[aria-label=Students] button')
@@ -217,6 +217,9 @@ for (const [width, height] of [[800, 805], [906, 828], [1280, 720], [1280, 741],
     for (const row of await rows.all()) {
       await expect(row).toBeInViewport({ ratio: 0.99 })
       await row.click()
+      for (const result of await record.locator('.marksheet .state').all()) {
+        await expect(result).toBeInViewport({ratio:1})
+      }
       await expect(page.getByRole('button',{name:'Draft message'})).toBeInViewport({ratio:1})
       await expect(page.getByRole('button',{name:/Review & next|Mark reviewed/})).toBeInViewport({ratio:1})
       expect(await record.evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
@@ -751,7 +754,7 @@ test('undo reset is scoped to the active TA brief', async ({page}) => {
   await expect(dialog.getByRole('button',{name:'Undo reset'})).toHaveCount(0)
 })
 
-for (const [width, height] of [[906,828], [1280,720]]) {
+for (const [width, height] of [[655,815], [906,828], [1280,720]]) {
   test(`review and copy controls remain anchored at ${width}×${height}`, async ({page}) => {
     await page.setViewportSize({width, height})
     await page.evaluate(() => document.fonts.ready)
@@ -942,7 +945,7 @@ test('completed reviews, long names and priority changes fit at both divider lim
   await divider.press('Home')
   for (let i = 0; i < 7; i++) await page.getByRole('button',{name:/Review & next|Mark reviewed/}).click()
   await expect(page.getByText('7 of 7 reviewed')).toBeVisible()
-  for (const width of [800,906,1440]) {
+  for (const width of [620,655,800,906,1440]) {
     await page.setViewportSize({width,height:720})
     for (const key of ['Home','End']) {
       await divider.press(key)

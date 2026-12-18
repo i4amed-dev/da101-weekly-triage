@@ -74,7 +74,7 @@ npm run test:browser
 DEMO_URL=https://i4amed-dev.github.io/da101-weekly-triage/ npm run test:browser
 ```
 
-Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks eight desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. It also checks the seven short reasons, all 28 results in the records, the remaining work filter, both divider limits, canceling a drag and restoring a saved width. Automated scans cover only part of accessibility.
+Use the optional `CHROMIUM_PATH` environment variable to point to an existing Chromium executable. The browser suite uses new sessions, checks console errors, verifies clipboard contents and forces a separate rejection to test manual copying. It checks ten desktop sizes and runs axe on all three views and eight dialogs plus the assistant preview. At 655×815, 906×828 and 1280×720 it compares control positions across all seven records, both recipients, three rewrite styles and a 30-line edit. It also checks the seven short reasons, all 28 results in the records, the remaining work filter, both divider limits, canceling a drag and restoring a saved width. Automated scans cover only part of accessibility.
 
 ## What “falling behind” means
 
@@ -112,7 +112,7 @@ An explicit missing mark is evidence about the platform record. It cannot confir
 
 ## Interface
 
-The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The fictional Kestrel Polytechnic uses an original [shield](src/arms.svg). The date and week reflect the fixed snapshot.
+The two-pane layout fits desktop windows at least 620 px wide. In narrow windows it makes room for the scores by hiding decorative coursework icons and shortening the date line. The desktop layout uses React, TypeScript, Vite, Tailwind CSS and local [shadcn/ui components](src/components/ui) with Radix, cmdk and Lucide. Newsreader sets the wordmark, main headings and student name. Geist sets the controls and coursework. Both typefaces ship locally with their [licenses](public/notices.txt). The fictional Kestrel Polytechnic uses an original [shield](src/arms.svg). The date and week reflect the fixed snapshot.
 
 - The left pane groups the seven follow-ups by priority. The lab filter applies to all three queues. A review leaves the student in place until you filter the list. The ring shows progress for the selected group.
 - The right pane shows four items in deadline order. Select **Details** for full titles, timestamps and context. The priority button explains why this student was flagged. Student IDs in the roster and quick search distinguish students who share a name.

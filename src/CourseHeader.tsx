@@ -66,7 +66,7 @@ export function Dateline({show}:{show:Open}) {
       <CalendarDays/>{course.code} <span className="week">Week {week}</span><ChevronDown/>
       <span className="sr-only"> of {course.weeks_in_term}, {course.title}</span>
     </button>
-    <time dateTime={asOf}>{date(asOf,true)} · {asOf.slice(11)} course time</time>
+    <time dateTime={asOf}>{date(asOf,true)} · {asOf.slice(11)}<span> course time</span></time>
   </div>
 }
 
