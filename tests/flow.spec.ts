@@ -124,6 +124,16 @@ test('keyboard-only route includes criteria, queue selection, evidence and compo
   await press('Tab')
   await expect(page.getByRole('button', { name: 'Coursework details' })).toBeFocused()
   await press('Tab')
+  const coursework = page.getByRole('list',{name:'Items by due date'})
+  await expect(coursework.getByRole('button',{name:/Quiz 5/})).toBeFocused()
+  await press('ArrowDown')
+  const selectedItem = coursework.getByRole('button',{name:/Assignment 2/})
+  await expect(selectedItem).toBeFocused()
+  await press('Enter')
+  await expect(page.getByRole('dialog').locator('[aria-current]')).toContainText('Visualize a dataset')
+  await press('Escape')
+  await expect(selectedItem).toBeFocused()
+  await press('Tab')
   const composeButton = page.getByRole('button', {name:'Draft message'})
   await expect(composeButton).toBeFocused()
   await press('Enter')
@@ -893,4 +903,68 @@ test('keyboard resizing stays bounded, adapts to a smaller window and restores t
   await page.keyboard.press('Enter')
   await expect(divider).toHaveAttribute('aria-valuenow',String(initial))
   await expect(divider).toBeFocused()
+})
+
+test('all 28 marks agree with the source cases and the dated coursework, including pending A2', async ({page}) => {
+  const expected = [
+    ['Nour El-Sayed', 'missing missing missing missing'],
+    ['Ivan Sokolov', 'missing missing low graded'],
+    ['Lea Horvat', 'graded missing low graded'],
+    ['Daniel Okafor', 'graded pending low missing'],
+    ['Jonas Weber', 'graded graded graded missing'],
+    ['Elif Demir', 'missing graded graded graded'],
+    ['Milica Radovanović', 'missing graded graded graded'],
+  ]
+  const rows = page.getByRole('list',{name:'Students'}).getByRole('button')
+  const record = page.getByRole('list',{name:'Items by due date'})
+  for (const [index,[name,states]] of expected.entries()) {
+    const row = rows.nth(index)
+    await expect(row).toContainText(name)
+    await row.click()
+    await expect(page.getByRole('article')).toHaveAccessibleName(name)
+    const read = (elements:Element[]) => elements.map(el => el.getAttribute('data-status'))
+    expect(await row.locator('[data-status]').evaluateAll(read)).toEqual(states.split(' '))
+    expect(await record.locator('[data-status]').evaluateAll(read)).toEqual(states.split(' '))
+    await expect(record.locator('strong')).toHaveText(['Quiz 5','Assignment 2','Midterm exam','Quiz 6'])
+    await expect(record.locator('time')).toHaveText(['Due Oct 18','Due Oct 18','Due Oct 21','Due Oct 25'])
+  }
+  const markers = rows.nth(3).getByRole('img')
+  await markers.hover()
+  const preview = page.getByRole('tooltip')
+  await expect(preview).toContainText('Daniel Okafor')
+  await expect(preview).toContainText('Needs grading')
+  await expect(preview).toContainText('48%')
+  await expect(page.getByRole('article')).toHaveAccessibleName('Milica Radovanović')
+  await page.keyboard.press('Escape')
+  await expect(preview).toHaveCount(0)
+  await rows.nth(3).click()
+  const assignment = record.getByRole('button',{name:/Assignment 2/})
+  await assignment.click()
+  await expect(page.getByRole('dialog').locator('[aria-current]')).toContainText('Needs grading')
+  await page.keyboard.press('Escape')
+  await expect(assignment).toBeFocused()
+})
+
+test('completed reviews, long names and priority changes fit at both divider limits', async ({page}) => {
+  await page.setViewportSize({width:800,height:720})
+  const divider = page.getByRole('separator',{name:'Student list width'})
+  await divider.press('Home')
+  for (let i = 0; i < 7; i++) await page.getByRole('button',{name:/Review & next|Mark reviewed/}).click()
+  await expect(page.getByText('7 of 7 reviewed')).toBeVisible()
+  for (const width of [800,906,1440]) {
+    await page.setViewportSize({width,height:720})
+    for (const key of ['Home','End']) {
+      await divider.press(key)
+      const layout = await page.evaluate(() => {
+        const overflows = [...document.querySelectorAll('.queue ol,.student,.detail-body,.queue footer,.result-row,.profile-name')]
+          .filter(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)
+          .map(el => el.className)
+        const heights = Array.from(document.querySelectorAll('.student'), el => el.getBoundingClientRect().height)
+        return { overflows, rows:new Set(heights).size, documentWidth:document.documentElement.scrollWidth }
+      })
+      expect(layout).toEqual({overflows:[], rows:1, documentWidth:width})
+      await expect(page.getByRole('button',{name:'Reopen'})).toBeInViewport({ratio:1})
+      await expect(page.locator('.student').last()).toBeInViewport({ratio:1})
+    }
+  }
 })

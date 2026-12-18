@@ -178,14 +178,12 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .student { position:relative; width:100%; min-height:clamp(56px,calc((100dvh - var(--bar) - 28dvh - 87px) / 7),88px); padding:7px 14px; border-radius:9px; gap:4px; text-align:left }
 .student-copy { display:grid; gap:3px; min-width:0; flex:1 }
 .identity { justify-content:space-between; gap:5px; line-height:1.45 }
-.identity strong { display:flex; align-items:center; gap:6px; font-size:15px; font-weight:560 }
-.identity strong svg { width:16px;height:16px; color:#257354; stroke-width:2.2; animation:mark-in .18s var(--ease-snap) }
+.identity strong { font-size:clamp(13.5px,1.5cqw + 9px,15px); font-weight:560 }
 .identity > span,.due { font-size:12px;color:var(--gray); white-space:nowrap }
-.identity abbr { text-decoration:none }
-.reason { font-size:13px; letter-spacing:-.005em; color:var(--gray); line-height:1.45 }
+.reason { font-size:clamp(12px,1cqw + 9px,13px); letter-spacing:-.005em; color:var(--gray); line-height:1.45 }
 .student:hover { background:#efeeeb }
-.student[aria-pressed=true] { background:#eee4e5; color:#681f32 }
-.student[aria-pressed=true] .reason,.student[aria-pressed=true] .identity>span { color:#704953 }
+.student[aria-pressed=true] { background:#f0e7e8; color:#681f32 }
+.student[aria-pressed=true] .reason,.student[aria-pressed=true] .identity abbr { color:#704953 }
 .student .priority,.due { box-shadow:none; background:none; padding:0; font-size:12px; border:none }
 .priority.High { color:var(--primary) }
 .student .priority,.student .due { margin-left:auto; font-size:11.5px; flex-shrink:0 }
@@ -214,29 +212,103 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
 .profile { padding-bottom:clamp(22px,4.65dvh,64px) }
 .profile-name { justify-content:space-between; gap:10px }
 .profile h2 { font-size:clamp(30px,7.2cqw,52px); line-height:1.12; font-weight:450; letter-spacing:-.048em; padding-top:.09em }
-.profile-name button { flex-shrink:0; display:flex;align-items:center;justify-content:flex-end;gap:6px; font-size:13.5px; font-weight:530;white-space:nowrap;width:120px;height:35px }
+.profile-name button { flex-shrink:0; display:flex; align-items:center; justify-content:flex-end; gap:6px; font-size:clamp(12.5px,1cqw + 7.5px,13.5px); font-weight:530; white-space:nowrap; width:clamp(105px,20cqw,120px);height:35px }
 .profile-name button:hover { text-decoration:underline; text-underline-offset:4px }
 .profile-name svg { width:15px; height:15px }
-.meta { color:var(--gray); gap:9px; font-size:14px; flex-wrap:wrap; padding-top:3px }
-.detail-body { position:relative; overflow:auto; overscroll-behavior:contain; padding:3px 5px 24px; margin-inline:-5px }
+.meta { color:var(--gray); gap:9px; font-size:clamp(13px,1cqw + 8px,14px);line-height:21px; flex-wrap:wrap; padding-top:3px }
+.detail-body { position:relative; overflow:auto; overscroll-behavior:contain; padding:3px 12px 24px; margin-inline:-12px }
 .detail-body:focus-visible { outline-offset:-1px }
 .section-head { justify-content:space-between; gap:8px }
 .section-head > span { color:var(--gray); font-size:13px }
 .section-head button { font-size:13px; color:var(--gray);gap:4px;margin-right:-10px }
 .section-head button:hover { color:var(--primary) }
 .section-head button svg { width:15px;height:15px }
-.marksheet { margin-top:10px; border-bottom:1px solid var(--line) }
-.marksheet li {
-  display:grid; grid-template-columns:22px minmax(0,1fr) 21% 20%; align-items:center;
-  gap:11px; height:clamp(47px,6.65dvh,76px); border-top:1px solid var(--line);
+
+/* The same states appear in the list, hover preview and coursework rows. */
+.status-mark {
+  --tone:#67656e; --tint:#eeedf0; --fill:#908d95;
+  width:18px; height:18px; flex:none; display:inline-grid; place-items:center;
+  color:var(--tone); background:var(--tint); border-radius:50%;
 }
-.marksheet li > svg { width:19px; height:19px; color:#777473 }
-.marksheet strong { font-weight:495; font-size:15px; letter-spacing:-.011em }
-.marksheet time { font-size:14px; font-variant-numeric:tabular-nums; color:var(--gray) }
-.marksheet .state { font-size:14px; font-weight:480 }
-.marksheet .state.missing,.marksheet .state.low { color:#93354b }
+.status-mark[data-status=missing] { --tone:#9a354a; --tint:#f9e9ed; --fill:#bf6675 }
+.status-mark[data-status=graded] { --tone:#387563; --tint:#e5f1eb; --fill:#719b8c }
+.status-mark[data-status=low] { --tone:#875316; --tint:#fbf0da; --fill:#bf893f }
+.status-mark[data-status=pending] { --tone:#365f94; --tint:#e7effb; --fill:#6284ae }
+.status-mark svg { width:13px; height:13px; stroke-width:2.3 }
+.status-mark:is([data-status=graded],[data-status=missing]) svg { stroke-width:2.7 }
+.results {
+  display:flex; align-items:center; gap:4px; padding:10px 0 10px 4px;
+  flex:none; margin-left:auto; cursor:help;
+}
+.results .status-mark {
+  width:clamp(13px,4.6cqw,16px); height:clamp(13px,4.6cqw,16px);
+  border-radius:4px; background:color-mix(in srgb,var(--fill) 19%,transparent);
+  transition:background-color 140ms;
+}
+.results .status-mark svg { width:80%; height:80%; stroke-width:2.7 }
+.status-mark[data-status=low] svg circle { display:none }
+.status-mark[data-status=low] svg { transform:scale(1.4) }
+.results:hover .status-mark { background:color-mix(in srgb,var(--fill) 33%,transparent) }
+.result-preview {
+  background:white; color:var(--ink); padding:9px 14px; border:1px solid var(--line);
+  box-shadow:0 10px 30px #2b232213,0 2px 6px #3020230a; border-radius:10px;
+  pointer-events:none; font-size:12.5px;
+}
+.result-preview .preview-name { display:block; font-size:14px; margin:3px 0 5px; padding-bottom:9px; border-bottom:1px solid var(--line) }
+.result-preview .preview-line { display:grid; grid-template-columns:18px 104px 55px 94px; align-items:center; gap:8px; height:32px }
+.result-preview > span:has(> svg) { visibility:hidden }
+.result-preview .preview-line > span:last-child { text-align:right; font-variant-numeric:tabular-nums }
+.result-preview time { color:var(--gray) }
+.result-preview .status-mark { width:16px;height:16px }
+.grouped .student .identity { justify-content:flex-start; gap:clamp(5px,2.5cqw - 2px,8px) }
+.identity abbr { color:var(--gray); font-size:11.5px; font-weight:450; text-decoration:none }
+.identity abbr::before { content:"·"; margin-right:6px }
+.identity .reviewed { width:15px;height:15px; stroke-width:2.5; color:#27735c; animation:mark-in 180ms var(--ease-snap) }
+.student .due { display:inline-flex;align-items:center;gap:6px;color:#365f94 }
+.student .due::before,.tier::before {
+  content:""; width:6px; height:6px; background:currentColor; border-radius:50%; margin-right:2px;
+}
+.student .due[data-early=true] { color:#66616c }
+.tier { gap:6px }
+.tier.Review::before { background:#b28953 }
+.tier.High::before { background:var(--primary) }
+.student[aria-pressed=true]::before { content:"";position:absolute; left:0; top:23%; bottom:23%; width:3px; background:var(--primary); border-radius:2px }
+.student[aria-pressed=true]:hover { background:#eee1e4 }
+@container queue (width < 332px) {
+  .student { gap:3px; padding-inline:12px }
+  .results { gap:3px; padding-left:0 }
+  .identity abbr { font-size:11px }
+}
+.marksheet { margin-top:10px; border-bottom:1px solid var(--line) }
+.marksheet li { border-top:1px solid var(--line) }
+.result-row {
+  --symbol:clamp(29px,6cqw,32px);
+  position:relative; width:calc(100% + 12px); margin-inline:-6px; padding-inline:6px;
+  display:grid; grid-template-columns:var(--symbol) minmax(0,1fr) 18% max(104px,22%);
+  align-items:center; gap:clamp(8px,3cqw - 5px,12px); text-align:left; height:clamp(46px,6.65dvh - 1px,75px);
+}
+.result-row::before {
+  content:"";position:absolute; inset:2px 0; background:var(--color-secondary);
+  border-radius:6px; opacity:0; transition:opacity 145ms; pointer-events:none;
+}
+.result-row:is(:hover,:focus-visible)::before { opacity:1 }
+.result-row > * { position:relative }
+.result-row:focus-visible { outline-offset:-2px;border-radius:6px }
+.item-symbol {
+  width:var(--symbol); height:var(--symbol); display:grid; place-items:center; color:#696467;
+  background:#f6f5f3; border-radius:8px; transition:color 160ms,background-color 160ms;
+}
+.item-symbol svg { width:18px; height:18px }
+.result-row:is(:hover,:focus-visible) .item-symbol { color:var(--primary); background:#efe4e7 }
+.result-row:active::before { background:#f2efec }
+.marksheet strong { font-weight:510; font-size:15px; letter-spacing:-.011em }
+.marksheet time { font-size:clamp(13px,2.6cqw,14px); font-variant-numeric:tabular-nums; color:var(--gray) }
+.marksheet .state { font-size:clamp(13px,2.6cqw,14px); font-weight:490; gap:7px }
+.marksheet .state.missing { color:#90354a }
+.state.low { color:#815119 }
+.state.pending { color:#365f94 }
 .next-step { margin-top:clamp(22px,4.9dvh,62px) }
-.next-step p { font-size:16px; line-height:1.5; letter-spacing:-.014em; color:#514d50; margin-top:8px }
+.next-step p { font-size:clamp(14px,1cqw + 10px,16px); line-height:24px; letter-spacing:-.014em; color:#514d50; margin-top:8px }
 .decisions { gap:12px; margin-top:clamp(18px,3.15dvh,34px); padding-bottom:4px }
 .decisions button { height:43px;min-width:163px;font-size:14px;gap:9px }
 .review-button { color:var(--ink); border-color:#dad7d6; box-shadow:0 1px 2px #2b1e1708 }
@@ -252,14 +324,16 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   font-size:14.5px; letter-spacing:-.01em; padding:7px 0; min-height:clamp(39px,4.55dvh,54px); line-height:1.42;
 }
 .work + .work { border-top:1px solid var(--line) }
+.work[aria-current] { background:#f7f1f2; box-shadow:12px 0 #f7f1f2,-12px 0 #f7f1f2 }
+.work-date small { display:block; font-size:12px }
 .work div { font-weight:530 }
 .work div span { color:var(--gray); font-weight:410 }
 .work small { font-size:12px; color:var(--gray); display:block }
 .work-date { color:var(--gray); font-size:13px; font-variant-numeric:tabular-nums }
 .state { justify-content:end; gap:6px; font-size:13px; font-weight:535; font-variant-numeric:tabular-nums; color:var(--ink) }
 .state svg { width:14px; height:14px }
-.state.missing,.state.low { color:#90354a }
-.state.pending { color:#805218 }
+.state.missing { color:#90354a }
+
 .context { color:var(--gray); gap:7px; margin-top:11px; font-size:13px }
 .context svg { width:15px; height:15px }
 
@@ -359,8 +433,6 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   nav button span { font-size:11px; min-width:2ch }
 }
 @container queue (width < 356px) {
-  .identity strong { font-size:14px }
-  .reason { font-size:12.5px }
   .groups button,footer,footer button { font-size:12px }
   #queue-help { gap:5px; font-size:12px }
   #queue-help button { font-size:12px }
@@ -373,20 +445,15 @@ nav button span { display:inline-block;min-width:2ch; font-size:12px; font-varia
   #queue-help > span[role=status] { font-size:11px;line-height:1.2 }
 }
 @container sheet (width < 565px) {
-  .profile-name button { width:105px;font-size:12.5px }
-  .meta { font-size:13px }
   .dateline { font-size:12px }
   .work { grid-template-columns:minmax(0,1fr) 85px 96px; gap:6px }
   .work,.work div,.work small { font-size:13px }
   .work .state,.work-date { font-size:12px }
-  .next-step p,.marksheet strong { font-size:15px }
 }
 @container sheet (width < 480px) {
-  .marksheet li { gap:7px;grid-template-columns:22px minmax(0,1fr) 17% 24% }
   .dateline { font-size:11.5px }
   .course { gap:5px }
   .course .week::before { padding-right:5px }
-  .next-step p { font-size:14px }
 }
 @media (max-height:760px) {
   .detail { padding-top:11px }

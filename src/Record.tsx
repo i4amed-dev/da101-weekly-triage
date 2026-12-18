@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { assess } from './draftCoach.ts'
-import { ArrowRight, Check, PenLine, ArrowUpRight, CircleHelp, CircleMinus, Clock3, Undo2, Flag, CircleDot, FileText, ListChecks, ScrollText } from 'lucide-react'
+import { ArrowRight, Check, PenLine, ArrowUpRight, CircleHelp, Clock3, Undo2, Flag, CircleDot, FileText, ListChecks, ScrollText } from 'lucide-react'
 import type { Overlay } from './Dialogs.tsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Composer } from './Composer.tsx'
 import { firstName, reason, shortTitle, suggestion } from './followUp.ts'
-import { midtermThreshold, type Case, type Evidence } from './triage.ts'
+import { StatusMark, byDeadline, stateOf, workStatus } from './Results.tsx'
+import { type Case, type Evidence } from './triage.ts'
 import { asOf, date, stamp, start, type Entry, type Edits, type Review, type Mode } from './workspace.ts'
 
 export function Priority({ person, explain }: { person: Case, explain?: () => void }) {
@@ -83,20 +84,12 @@ function FollowUp({ person, recipient, setRecipient, open, show, restore, ...dra
   </Dialog>
 }
 
-function workStatus(e: Evidence) {
-  if (e.state === 'graded') {
-    return e.item.category === 'exam'
-      ? (e.row!.score! * 100 / e.item.max_points) + '%'
-      : e.row!.score + '/' + e.row!.max_points
-  }
-  if (e.state === 'pending') return 'Needs grading'
-  return e.state.charAt(0).toUpperCase() + e.state.slice(1)
-}
-
-function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boolean }) {
+function WorkRow({ evidence: e, full = false, selected = false }: {
+  evidence: Evidence, full?: boolean, selected?: boolean
+}) {
   const category = e.item.category
   const graded = e.state === 'graded'
-  const low = graded && e.item.id === 'M1' && e.row!.score! * 100 / e.item.max_points < midtermThreshold
+  const low = stateOf(e) === 'low'
   const detail = [
     e.extended && 'Extended to ' + stamp(e.due),
     e.extended && e.timing,
@@ -107,11 +100,11 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
     !e.item.counts_toward_grade && 'Practice only',
   ].filter(Boolean).join(' · ')
   const [title, subtitle] = e.item.title.split(' - ')
-  return <li className="work">
+  return <li className="work" aria-current={selected || undefined}>
     <div>{title}{subtitle && <span> · {subtitle}</span>}{detail && <small>{detail}</small>}</div>
-    <span className="work-date" title={stamp(e.due)}>Due {date(e.due)}</span>
+    <time className="work-date" dateTime={e.due} title={stamp(e.due)}>Due {date(e.due)}{selected && <small>{e.due.slice(11)}</small>}</time>
     <span className={'state ' + (low ? 'low' : e.state)}>
-      {e.state === 'missing' && <CircleMinus aria-hidden/>}
+      {(low || e.state === 'missing' || e.state === 'pending') && <StatusMark state={stateOf(e)}/>}
       {graded && <span className="sr-only">Graded </span>}
       {low && 'Low · '}{workStatus(e)}
     </span>
@@ -119,38 +112,67 @@ function WorkRow({ evidence: e, full = false }: { evidence: Evidence, full?: boo
 }
 
 function Recent({ person }:{person:Case}) {
-  const missing = person.recent.filter(e => e.state === 'missing').length
+  const missing = person.missing.length
+  const ordered = byDeadline(person)
+  const [open, setOpen] = useState(false)
+  const [cursor, setCursor] = useState(0)
+  const [chosen, setChosen] = useState<string>()
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  const rows = useRef<HTMLOListElement>(null)
+
+  function inspect(button:HTMLButtonElement, id?:string) {
+    trigger.current = button
+    setChosen(id)
+    setOpen(true)
+  }
   return <section className="recent">
     <div className="section-head">
       <h3>Coursework <span className="sr-only">{date(start)} – {date(asOf)}</span></h3>
-      <Dialog>
-        <DialogTrigger asChild><Button variant="ghost" size="sm" aria-label="Coursework details">Details<ArrowUpRight/></Button></DialogTrigger>
-        <DialogContent className="coursework-dialog sm:max-w-[640px]">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <Button variant="ghost" size="sm" aria-label="Coursework details" aria-haspopup="dialog"
+          onClick={event => inspect(event.currentTarget)}>Details<ArrowUpRight/></Button>
+        <DialogContent className="coursework-dialog sm:max-w-[640px]" onCloseAutoFocus={event => {
+          event.preventDefault()
+          trigger.current?.focus({preventScroll:true})
+        }}>
           <DialogHeader>
             <DialogTitle>{person.student.name}</DialogTitle>
             <DialogDescription>{person.student.id} · {person.group.name} · {person.group.lab} · TA {person.group.ta}</DialogDescription>
           </DialogHeader>
           <section className="evidence">
             <h3>Coursework from {date(start)} to {date(asOf)}</h3>
-            <ul>{person.recent.map(e => <WorkRow key={e.item.id} evidence={e}/>)}</ul>
+            <ul>{ordered.map(e => <WorkRow key={e.item.id} evidence={e} selected={e.item.id === chosen}/>)}</ul>
             <div className="context"><Clock3/>Last active {stamp(person.student.last_active_at)}. {missing > 0 && 'No reason is recorded for the missing work.'}</div>
           </section>
           <p>{suggestion(person,false).action}</p>
         </DialogContent>
       </Dialog>
     </div>
-    <ol className="marksheet" aria-label="Items by due date">
-      {[...person.recent].reverse().map(e => {
-        const low = e.item.id === 'M1' && person.lowMidterm != null
+    <ol className="marksheet" ref={rows} aria-label="Items by due date">
+      {ordered.map((e,i) => {
+        const state = stateOf(e)
         const Icon = e.item.category === 'exam' ? ScrollText : e.item.category === 'quiz' ? ListChecks : FileText
         return <li key={e.item.id}>
-          <Icon aria-hidden/>
-          <strong>{shortTitle(e.item.title)}</strong>
-          <time dateTime={e.due} title={stamp(e.due)}><span className="sr-only">Due </span>{date(e.due)}</time>
-          <span className={'state ' + (low ? 'low' : e.state)}>
-            {e.state === 'pending' ? <><span className="sr-only">{shortTitle(e.item.title)} awaits grading</span>Pending</>
-              : <>{low && 'Low · '}<span>{workStatus(e)}</span></>}
-          </span>
+          <button type="button" className="result-row" tabIndex={cursor === i ? 0 : -1}
+            aria-haspopup="dialog" onFocus={() => setCursor(i)}
+            onClick={event => inspect(event.currentTarget,e.item.id)}
+            onKeyDown={event => {
+              const last = ordered.length - 1
+              const index = {ArrowDown:Math.min(i + 1,last), ArrowUp:Math.max(i - 1,0), Home:0, End:last}
+              if (!Object.hasOwn(index,event.key)) return
+              event.preventDefault()
+              rows.current?.querySelectorAll('button')[index[event.key as keyof typeof index]].focus()
+            }}>
+            <span className="item-symbol"><Icon aria-hidden/></span>
+            <strong>{shortTitle(e.item.title)}</strong>
+            <time dateTime={e.due}><span className="sr-only">Due </span>{date(e.due)}</time>
+            <span className={'state ' + state}>
+              <StatusMark state={state}/>
+              {state === 'graded' && <span className="sr-only">Graded </span>}
+              {state === 'pending' ? <><span className="sr-only">{shortTitle(e.item.title)} awaits grading</span>Pending</>
+                : <>{state === 'low' && 'Low · '}<span>{workStatus(e)}</span></>}
+            </span>
+          </button>
         </li>
       })}
     </ol>

@@ -7,6 +7,7 @@ import { CourseHeader, GroupPicker, Dateline, BriefButton, Progress } from './Co
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectTrigger, SelectItem } from '@/components/ui/select'
 import { Actions, Brief, Criteria, EditedDrafts, ResetDemo, Schedule, type Overlay } from './Dialogs.tsx'
+import { Results } from './Results.tsx'
 import { Priority, RecordPanel } from './Record.tsx'
 import { asOf, course, date, followUp, grading, keyOf, modes, roster, type Entry, type Mode } from './workspace.ts'
 import { firstName, reason, shortTitle } from './followUp.ts'
@@ -16,6 +17,11 @@ import { SplitView } from './SplitView.tsx'
 import './style.css'
 
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+function summary(c: Case) {
+  if (c.missing.includes(c.midterm) && c.missing.length > 1) return `${c.missing.length} missing, including midterm`
+  return reason(c).replace('Assignment 2','A2')
+}
 
 function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
   entries: Entry[], current?: Entry, showID: boolean, grouped: boolean, choose: (key: string) => void,
@@ -47,15 +53,17 @@ function Queue({ entries, current, choose, reviewed, list, showID, grouped }: {
           }}>
           <span className="student-copy">
             <span className="identity">
-              <strong>{person.student.name}{done && <Check aria-hidden/>}</strong>
-              {evidence && <span className="due">{evidence.due > asOf ? 'Early' : 'Pending'}</span>}
-              {grouped ? <span><abbr title={person.group.name} aria-label={person.group.name}>{person.group.id}</abbr></span>
-                : !evidence && <Priority person={person}/>}
+              <strong>{person.student.name}</strong>
+              {grouped && <abbr title={person.group.name} aria-label={person.group.name}>{person.group.id}</abbr>}
+              {done && <Check className="reviewed" aria-hidden/>}
+              {evidence && <span className="due" data-early={evidence.due > asOf}>{evidence.due > asOf ? 'Early' : 'Pending'}</span>}
+              {showID && <Priority person={person}/>}
             </span>
             <span className="reason">{evidence
               ? shortTitle(evidence.item.title) + ' · ' + date(evidence.row!.submitted_at!) + ' · ' + person.group.id
-              : showID ? person.student.id + ' · ' + person.group.name : reason(person)}</span>
+              : showID ? person.student.id + ' · ' + person.group.name : summary(person)}</span>
           </span>
+          {grouped && <Results person={person}/>}
           {done && <span className="sr-only">Reviewed</span>}
           {grouped && <span className="sr-only">{person.priority}</span>}
         </button>

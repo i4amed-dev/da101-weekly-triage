@@ -13,7 +13,7 @@ export function SplitView({ preferred, saveWidth, children }: {
   const [live, setLive] = useState<number | null>(null)
   const [space, setSpace] = useState(() => Math.max(770, document.documentElement.clientWidth))
   const maximum = Math.min(540, Math.floor(space * .48), space - 474)
-  const standard = clamp(space * .31, space < 896 ? 278 : 302, 438)
+  const standard = clamp(Math.max(space * .31, Math.min(302,space * .335)), 278, 438)
   const width = clamp(live ?? preferred ?? standard, minimum, maximum)
 
   // A narrower window can temporarily constrain the width. Keep the user's
