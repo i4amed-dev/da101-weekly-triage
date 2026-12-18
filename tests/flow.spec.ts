@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 
 const test = base.extend<{ errors: string[] }>({
   errors: [async ({ page }, use) => {
@@ -9,6 +9,16 @@ const test = base.extend<{ errors: string[] }>({
     expect(errors, 'browser console and uncaught errors').toEqual([])
   }, { auto: true }],
 })
+
+async function compose(page:Page) {
+  await page.getByRole('button',{name:'Draft message',exact:true}).click()
+  await expect(page.getByLabel('Follow-up draft')).toBeVisible()
+}
+
+async function closeMessage(page:Page) {
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog',{name:'Draft message'})).toHaveCount(0)
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
@@ -22,19 +32,22 @@ test('opens the top case, changes group and copies an edited TA draft in an isol
   const field = page.getByLabel('Follow-up draft')
   await expect(page.getByText('Wed, Oct 28, 2026 · 10:00 course time')).toBeVisible()
   await expect(page.getByRole('button', { name: /Follow-up 7/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /All students 31/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Roster 31/ })).toBeVisible()
   await expect(page.locator('ol[aria-label=Students] button').first()).toHaveAttribute('aria-pressed', 'true')
   await expect(detail).toContainText('Nour El-Sayed')
   await expect(detail).toContainText('TA Petar Simić')
   await expect(detail.getByText('Missing', { exact: true })).toHaveCount(4)
   await expect(detail.getByRole('listitem').filter({hasText: 'Midterm exam'})).toContainText('Due Oct 21')
+  await compose(page)
   await expect(field).toHaveValue(/^Hi Nour,/)
+  await closeMessage(page)
   await group.getByRole('button', { name: 'Group 2' }).click()
   await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(2)
   await expect(detail).toContainText('Lea Horvat')
   await expect(detail).toContainText('TA Selin Aydın')
   await expect(detail).toContainText('44%')
   await expect(detail.getByRole('listitem').filter({hasText: 'Assignment 2'})).toContainText('Missing')
+  await compose(page)
   await expect(field).toHaveValue(/^Hi Lea,/)
   await page.getByRole('tab', { name: 'TA', exact: true }).click()
   const draft = await field.inputValue()
@@ -43,16 +56,17 @@ test('opens the top case, changes group and copies an edited TA draft in an isol
   const edited = draft + ' I’m available on Friday.'
   await field.fill(edited)
   await page.getByRole('button', { name: 'Copy draft' }).click()
-  await expect(detail.getByRole('status')).toContainText('Copied to clipboard. Nothing sent.')
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('Copied to clipboard. Nothing sent.')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toEqual(edited)
   await field.fill('')
   await expect(page.getByRole('button', { name: 'Copy draft' })).toBeDisabled()
-  await expect(detail.getByRole('status')).not.toContainText('Copied')
+  await expect(page.getByRole('dialog').getByRole('status')).not.toContainText('Copied')
   await field.fill(edited)
   await page.getByRole('tab', { name: 'Student' }).click()
   await expect(field).toHaveValue(/^Hi Lea,/)
   await page.getByRole('tab', { name: 'TA', exact: true }).click()
   await expect(field).toHaveValue(edited)
+  await closeMessage(page)
   await group.getByRole('button', { name: 'All groups' }).click()
   await expect(detail).toContainText('Lea Horvat')
   await group.getByRole('button', { name: 'Group 1' }).click()
@@ -66,6 +80,7 @@ test('clipboard rejection offers manual selection and never reports success', as
       writeText: async () => { throw new DOMException('Denied', 'NotAllowedError') },
     } })
   })
+  await compose(page)
   await page.getByRole('button', { name: 'Copy draft' }).click()
   await expect(page.getByText(/Copy failed/)).toBeVisible()
   const field = page.getByRole('textbox', {name:'Follow-up draft'})
@@ -78,13 +93,13 @@ test('clipboard rejection offers manual selection and never reports success', as
 test('keyboard-only route includes criteria, queue selection, evidence and composer', async ({ page }) => {
   const press = (key: string) => page.keyboard.press(key)
   const rules = page.getByRole('button', { name: 'How priority works' })
-  for (let i = 0; i < 4; i++) await press('Tab')
+  for (let i = 0; i < 6; i++) await press('Tab')
   await expect(rules).toBeFocused()
   await press('Enter')
   await expect(page.getByRole('dialog')).toContainText('triage threshold')
   await press('Escape')
   await expect(rules).toBeFocused()
-  for (let i = 0; i < 12; i++) await press('Tab')
+  for (let i = 0; i < 7; i++) await press('Tab')
   const selected = page.locator('ol button[aria-pressed=true]')
   await expect(selected).toBeFocused()
   await press('ArrowDown')
@@ -99,12 +114,17 @@ test('keyboard-only route includes criteria, queue selection, evidence and compo
   await press('Home')
   await expect(selected).toContainText('Nour El-Sayed')
   await press('Tab')
-  await expect(page.getByRole('button', { name: /High priority. Why this student/ })).toBeFocused()
+  await expect(page.getByRole('button',{name:'Create TA brief'})).toBeFocused()
   await press('Tab')
-  await expect(page.getByRole('button', { name: 'Review & next' })).toBeFocused()
+  await expect(page.getByRole('button',{name:/Open course schedule/})).toBeFocused()
+  await press('Tab')
+  await expect(page.getByRole('button', { name: /High priority. Why this student/ })).toBeFocused()
   await press('Tab')
   await expect(page.getByRole('button', { name: 'Coursework details' })).toBeFocused()
   await press('Tab')
+  const composeButton = page.getByRole('button', {name:'Draft message'})
+  await expect(composeButton).toBeFocused()
+  await press('Enter')
   await expect(page.getByRole('tab', { name: 'Student' })).toBeFocused()
   await press('Tab')
   await expect(page.getByRole('textbox', {name:'Follow-up draft'})).toBeFocused()
@@ -112,11 +132,15 @@ test('keyboard-only route includes criteria, queue selection, evidence and compo
   await expect(page.getByRole('button', { name: 'AI assist' })).toBeFocused()
   await press('Tab')
   await expect(page.getByRole('button', { name: 'Copy draft' })).toBeFocused()
+  await press('Escape')
+  await expect(composeButton).toBeFocused()
+  await press('Tab')
+  await expect(page.getByRole('button', { name: 'Review & next' })).toBeFocused()
 })
 
 test('pending work stays separate, even for a student with another flag', async ({ page }) => {
   const detail = page.getByRole('article')
-  await page.getByRole('button', { name: /Needs grading 11/ }).click()
+  await page.getByRole('button', { name: /Grading 11/ }).click()
   await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(11)
   await page.getByRole('button', { name: /Mateo García/ }).click()
   await expect(detail).toContainText('Grade Assignment 2')
@@ -134,7 +158,7 @@ test('pending work stays separate, even for a student with another flag', async 
 })
 
 test('roster exposes exceptions, without medical or family notes', async ({ page }) => {
-  await page.getByRole('button', { name: /All students 31/ }).click()
+  await page.getByRole('button', { name: /Roster 31/ }).click()
   const detail = page.getByRole('article')
   await expect(page.locator('ol[aria-label=Students] button')).toHaveCount(31)
   await expect(page.getByText('Nemanja Pavlović')).toHaveCount(0)
@@ -149,6 +173,10 @@ test('roster exposes exceptions, without medical or family notes', async ({ page
   await expect(detail).toContainText('bonus +4')
   await page.getByRole('button', { name: /Amara Nwosu/ }).click()
   await expect(detail.getByText('Before enrollment')).toHaveCount(3)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button',{name:'Create TA brief'})).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button',{name:/Open course schedule/})).toBeFocused()
   await page.keyboard.press('Tab')
   const record = page.getByRole('region', { name: 'Student record' })
   await expect(record).toBeFocused()
@@ -165,20 +193,28 @@ for (const [width, height] of [[800, 805], [906, 828], [1280, 720], [1280, 741],
     expect(await page.getByRole('banner').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
     await expect(page.getByRole('button',{name:'Reset demo'})).toBeInViewport({ratio:1})
     const record = page.getByRole('region',{name:'Student record'})
+    await compose(page)
     for (const recipient of ['TA', 'Student']) {
       await page.getByRole('tab',{ name:recipient, exact:true }).click()
-      expect(await record.evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
+      expect(await page.getByRole('dialog').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
+      expect(await page.getByLabel('Follow-up draft').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
     }
+    await closeMessage(page)
     for (const row of await rows.all()) {
       await expect(row).toBeInViewport({ ratio: 0.99 })
       await row.click()
+      await expect(page.getByRole('button',{name:'Draft message'})).toBeInViewport({ratio:1})
+      await expect(page.getByRole('button',{name:/Review & next|Mark reviewed/})).toBeInViewport({ratio:1})
+      expect(await record.evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0)
+      await compose(page)
       await expect(page.getByRole('button', { name: 'Copy draft' })).toBeInViewport({ ratio: 0.99 })
+      await closeMessage(page)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
     }
   })
 }
 
-test('automated accessibility checks for every view and all eight dialogs', async ({ page }) => {
+test('automated accessibility checks for every view, eight dialogs and the inline assistant', async ({ page }) => {
   const { default: axe } = await import('axe-core')
   await page.addScriptTag({ content: axe.source })
   async function inspect(label: string) {
@@ -195,7 +231,14 @@ test('automated accessibility checks for every view and all eight dialogs', asyn
     expect.soft(violations, label).toEqual([])
   }
   await inspect('Follow-up')
-  for (const name of ['AI assist', 'Reset demo', 'Edited Drafts', 'course schedule', 'Coursework details']) {
+  await compose(page)
+  await inspect('Draft message')
+  await page.getByRole('button',{name:'AI assist'}).click()
+  await inspect('AI assist')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button',{name:'AI assist'})).toBeFocused()
+  await closeMessage(page)
+  for (const name of ['Reset demo', 'Edited Drafts', 'course schedule', 'Coursework details']) {
     await page.getByRole('button', {name:new RegExp(name)}).click()
     await inspect(name)
     await page.keyboard.press('Escape')
@@ -203,9 +246,9 @@ test('automated accessibility checks for every view and all eight dialogs', asyn
   await page.getByRole('button', { name: 'How priority works' }).click()
   await inspect('Criteria')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /Needs grading 11/ }).click()
+  await page.getByRole('button', { name: /Grading 11/ }).click()
   await inspect('Needs grading')
-  await page.getByRole('button', { name: /All students 31/ }).click()
+  await page.getByRole('button', { name: /Roster 31/ }).click()
   await inspect('All students')
   await page.getByRole('button', {name:'Create TA brief'}).click()
   await inspect('TA brief')
@@ -294,14 +337,20 @@ test('quick actions search across groups, distinguish duplicate names and launch
 
 test('search accepts unaccented names, empty results recover and drafts are isolated', async ({ page }) => {
   const field = page.getByLabel('Follow-up draft')
+  await compose(page)
   await field.fill('Draft for Nour')
+  await closeMessage(page)
+  await page.getByRole('button',{name:'Find a student'}).click()
   const search = page.getByLabel('Search students')
   await search.fill('radovanovic')
   await expect(page.getByRole('article')).toContainText('Milica Radovanović')
+  await compose(page)
   await expect(field).toHaveValue(/^Hi Milica/)
+  await closeMessage(page)
   await search.fill('unmatched name')
   await expect(page.getByText('No matching students')).toBeVisible()
   await page.getByRole('button',{name:'Clear filters'}).click()
+  await compose(page)
   await expect(field).toHaveValue('Draft for Nour')
   await page.getByRole('button',{name:'Reset draft'}).click()
   await expect(field).toHaveValue(/^Hi Nour/)
@@ -317,6 +366,7 @@ test('selection and tab motion respect reduced motion and keyboard navigation', 
   await page.emulateMedia({reducedMotion:'reduce'})
   await clickIvan()
   await expect(body).toHaveCSS('animation-name','none')
+  await compose(page)
   await page.getByRole('tab', {name:'TA', exact:true}).click()
   await expect(page.getByRole('tabpanel')).toHaveCSS('animation-name','none')
   await expect(page.getByLabel('Follow-up draft')).toHaveValue(/^Hi Petar/)
@@ -326,14 +376,17 @@ test('refresh restores reviewed cases, separate student and TA drafts, and filte
   const draft = page.getByLabel('Follow-up draft')
   const edits = page.getByRole('button', {name:/Edited Drafts/i})
   await page.getByRole('button',{name:'Group 2 Thu 10:00',exact:true}).click()
+  await compose(page)
   await draft.fill('Student draft for Lea')
   await page.getByRole('tab',{name:'TA',exact:true}).click()
   await draft.fill('TA draft for Selin')
   await page.reload()
   await expect(page.getByRole('article')).toContainText('Lea Horvat')
+  await compose(page)
   await expect(draft).toHaveValue('TA draft for Selin')
   await page.getByRole('tab',{name:'Student'}).click()
   await expect(draft).toHaveValue('Student draft for Lea')
+  await closeMessage(page)
   await page.getByRole('button',{name:'Review & next'}).click()
   await page.getByRole('button',{name:'Create TA brief'}).click()
   await page.getByLabel('Brief priority').click()
@@ -353,18 +406,22 @@ test('refresh restores reviewed cases, separate student and TA drafts, and filte
   await page.getByRole('button',{name:'Reset draft'}).click()
   await page.reload()
   await expect(edits).toContainText('2')
+  await compose(page)
   await expect(draft).toHaveValue(/^Hi Selin,/)
 })
 
 test('reset can be canceled, clears only this demo, and updates other open tabs', async ({ page, context }) => {
   await page.evaluate(() => localStorage.setItem('other-app-test', 'safe'))
   const draft = page.getByLabel('Follow-up draft')
+  await compose(page)
   await draft.fill('My edit')
+  await closeMessage(page)
   await page.getByRole('button',{name:'Review & next'}).click()
   await page.getByRole('button',{name:'Group 2 Thu 10:00',exact:true}).click()
   const other = await context.newPage()
   await other.goto('./')
   await expect(other.getByRole('article')).toContainText('Lea Horvat')
+  await page.getByRole('button',{name:'Find a student'}).click()
   await page.getByLabel('Search students').fill('Milica')
   const reset = page.getByRole('button',{name:'Reset demo',exact:true})
   await reset.click()
@@ -377,26 +434,33 @@ test('reset can be canceled, clears only this demo, and updates other open tabs'
   for (const tab of [page,other]) {
     await expect(tab.getByRole('article')).toContainText('Nour El-Sayed')
     await expect(tab.getByText('0 of 7 reviewed')).toBeVisible()
+    await compose(tab)
     await expect(tab.getByLabel('Follow-up draft')).toHaveValue(/^Hi Nour,/)
+    await closeMessage(tab)
     await expect(tab.getByRole('button',{name:/Edited Drafts/i})).toContainText('0')
   }
   await page.reload()
+  await compose(page)
   await expect(draft).toHaveValue(/^Hi Nour,/)
   expect(await page.evaluate(() => localStorage.getItem('other-app-test'))).toBe('safe')
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('weekly-triage')))).toHaveLength(0)
 })
 
 test('a deliberately empty draft survives refresh and reset draft restores the original', async ({page}) => {
+  await compose(page)
   await page.getByLabel('Follow-up draft').fill('')
   await page.reload()
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('')
   await expect(page.getByRole('button',{name:'Copy draft'})).toBeDisabled()
   await page.getByRole('button',{name:'Reset draft'}).click()
   await page.reload()
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).toHaveValue(/^Hi Nour,/)
 })
 
 test('invalid saved data can be reset without overwriting it on load', async ({page}) => {
+  await compose(page)
   await page.getByLabel('Follow-up draft').fill('First edit')
   const key = await page.evaluate(() => {
     const k = Object.keys(localStorage).find(k => k.includes('weekly-triage'))!
@@ -409,8 +473,10 @@ test('invalid saved data can be reset without overwriting it on load', async ({p
   await page.getByRole('button',{name:'Reset demo'}).click()
   await page.getByRole('dialog').getByRole('button',{name:'Reset demo'}).click()
   await expect(page.getByText('Saved locally')).toBeVisible()
+  await compose(page)
   await page.getByLabel('Follow-up draft').fill('New edit')
   await page.reload()
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('New edit')
 })
 
@@ -423,15 +489,21 @@ for (const failure of ['blocked', 'full']) {
       else Storage.prototype.setItem = () => {throw new DOMException('Full','QuotaExceededError')}
     },failure)
     await page.reload()
+    await compose(page)
     await page.getByLabel('Follow-up draft').fill('Temporary draft')
     await expect(page.getByText(/Storage unavailable/)).toBeVisible()
+    await closeMessage(page)
     await page.getByRole('button',{name:'Review & next'}).click()
     await expect(page.getByText('1 of 7 reviewed')).toBeVisible()
     await page.locator('ol[aria-label=Students] button').first().click()
+    await compose(page)
     await expect(page.getByLabel('Follow-up draft')).toHaveValue('Temporary draft')
+    await closeMessage(page)
     await page.getByRole('button',{name:'Reset demo'}).click()
     await page.getByRole('dialog').getByRole('button',{name:'Reset demo'}).click()
+    await compose(page)
     await expect(page.getByLabel('Follow-up draft')).toHaveValue(/^Hi Nour,/)
+    await closeMessage(page)
     if (failure === 'blocked') await expect(page.getByText(/Reset this tab only/)).toBeVisible()
   })
 }
@@ -442,6 +514,7 @@ test('local assistance previews without changing the draft, supports undo and us
   const draft = page.getByLabel('Follow-up draft')
   const assistant = page.getByRole('button',{name:'AI assist'})
   const text = 'You failed to submit your work.'
+  await compose(page)
   await draft.fill(text)
   await assistant.click()
   const dialog = page.getByRole('dialog')
@@ -464,17 +537,22 @@ test('local assistance previews without changing the draft, supports undo and us
   await expect(draft).toHaveValue(/^Hi Petar,.*Nour El-Sayed/)
   await expect(draft).not.toHaveValue(/S010|40%/)
   await page.reload()
+  await compose(page)
   await expect(draft).toHaveValue(/^Hi Petar,.*Nour El-Sayed/)
   expect(requests).toEqual([])
 })
 
 test('typing a draft on a search result restores that student even without a row click', async ({ page }) => {
+  await page.getByRole('button',{name:'Find a student'}).click()
   await page.getByLabel('Search students').fill('Ivan')
   await expect(page.getByRole('article')).toContainText('Ivan Sokolov')
+  await compose(page)
   await page.getByLabel('Follow-up draft').fill('Ivan, can we review the midterm together?')
   await page.reload()
+  await page.getByRole('button',{name:'Find a student'}).click()
   await expect(page.getByLabel('Search students')).toHaveValue('')
   await expect(page.getByRole('article')).toContainText('Ivan Sokolov')
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('Ivan, can we review the midterm together?')
 })
 
@@ -483,16 +561,19 @@ test('edits from another tab replace stale copy confirmation and rewrite history
   const other = await context.newPage()
   await other.goto('./')
   await page.bringToFront()
+  await compose(page)
   await page.getByRole('button', {name:'AI assist'}).click()
   await page.getByRole('button', {name:'Use this draft'}).click()
   await expect(page.getByRole('button', {name:'Undo rewrite'})).toBeVisible()
   await page.getByRole('button', {name:'Copy draft'}).click()
   await expect(page.getByText(/Copied to clipboard/)).toBeVisible()
+  await compose(other)
   await other.getByLabel('Follow-up draft').fill('Draft revised in another tab')
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('Draft revised in another tab')
   await expect(page.getByText(/Copied to clipboard/)).toHaveCount(0)
   await expect(page.getByRole('button', {name:'Undo rewrite'})).toHaveCount(0)
   await page.reload()
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('Draft revised in another tab')
 })
 
@@ -521,7 +602,9 @@ test('course schedule shows the two labs and upcoming deadlines, and links to th
 })
 
 test('week navigation respects term bounds and leaves work in place', async ({page}) => {
+  await compose(page)
   await page.getByLabel('Follow-up draft').fill('Message in progress')
+  await closeMessage(page)
   await page.keyboard.press('Control+k')
   await page.getByRole('option',{name:'Course schedule'}).click()
   const dialog = page.getByRole('dialog',{name:'Course schedule'})
@@ -536,6 +619,7 @@ test('week navigation respects term bounds and leaves work in place', async ({pa
   await expect(prev).toBeDisabled()
   await expect(dialog).toContainText('Sep 7 – Sep 13')
   await page.keyboard.press('Escape')
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).toHaveValue('Message in progress')
 })
 
@@ -544,8 +628,11 @@ test('faculty directory separates identical names and supports ID lookup without
   await expect(banner).toContainText('Kestrel Polytechnic')
   await expect(banner).toContainText('Faculty portal')
   await expect(page.getByRole('article')).toContainText('S010')
+  await compose(page)
   await expect(page.getByLabel('Follow-up draft')).not.toHaveValue(/S010/)
-  await page.getByRole('button',{name:/All students 31/}).click()
+  await closeMessage(page)
+  await page.getByRole('button',{name:/Roster 31/}).click()
+  await page.getByRole('button',{name:'Find a student'}).click()
   const search = page.getByLabel('Search students')
   await search.fill('Ana Jovanovic')
   const matches = page.locator('ol[aria-label=Students] button')
@@ -572,6 +659,7 @@ test('slash focuses student lookup and stays literal when editing a message', as
   await expect(page.locator('ol button[aria-pressed=true]')).toContainText('Ivan Sokolov')
   await expect(page.locator('ol button[aria-pressed=true]')).toBeFocused()
   const field = page.getByLabel('Follow-up draft')
+  await compose(page)
   await field.fill('Thursday')
   await page.keyboard.type('/Friday')
   await expect(field).toHaveValue('Thursday/Friday')
@@ -596,6 +684,7 @@ test('priority explanations follow the selected record and return keyboard focus
 })
 
 test('last matching case offers a single review and undo without claiming a next result', async ({page}) => {
+  await page.getByRole('button',{name:'Find a student'}).click()
   await page.getByLabel('Search students').fill('Nour')
   await expect(page.getByRole('button',{name:'Review & next'})).toHaveCount(0)
   await page.keyboard.press('Control+k')
@@ -614,6 +703,7 @@ test('undo restores exact draft edits and clears when a different tab replaces t
   const restore = page.getByRole('button',{name:'Undo reset'})
   const reset = page.getByRole('button',{name:'Reset draft'})
   const text = 'Hi Nour, can we meet at 10?\n\nMila'
+  await compose(page)
   await draft.fill(text)
   await reset.click()
   await expect(draft).not.toHaveValue(text)
@@ -621,11 +711,13 @@ test('undo restores exact draft edits and clears when a different tab replaces t
   await expect(draft).toHaveValue(text)
   await expect(draft).toBeFocused()
   await page.reload()
+  await compose(page)
   await expect(draft).toHaveValue(text)
   await reset.click()
   await expect(restore).toBeVisible()
   const other = await context.newPage()
   await other.goto('./')
+  await compose(other)
   await other.getByLabel('Follow-up draft').fill('Newer note')
   await expect(draft).toHaveValue('Newer note')
   await expect(restore).toHaveCount(0)
@@ -649,28 +741,47 @@ for (const [width, height] of [[906,828], [1280,720]]) {
   test(`review and copy controls remain anchored at ${width}×${height}`, async ({page}) => {
     await page.setViewportSize({width, height})
     await page.evaluate(() => document.fonts.ready)
-    const positions = () => page.evaluate(() => {
-      const controls = ['.review-button', '.recent .section-head button', '.to-line [role=tablist]', '.assist', '.copy']
-      return controls.map(selector => {
+    const positions = async (selectors:string[]) => {
+      await page.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)))
+      return page.evaluate(controls => controls.map(selector => {
         const rect = document.querySelector(selector)!.getBoundingClientRect()
-        return [rect.x, rect.y, rect.width, rect.height].map(Math.round)
-      })
-    })
-    const initial = await positions()
+        return [rect.x, rect.y, rect.width, rect.height]
+      }), selectors)
+    }
+    const main = ['.review-button', '.compose-button', '.recent .section-head button', '.profile-name button', '.groups', '.queue footer > button', 'nav']
+    const editor = ['.message-dialog', '.to-line [role=tablist]', '.assist', '.copy', 'textarea']
+    const initial = await positions(main)
+    await compose(page)
+    const initialDraft = await positions(editor)
+    await page.getByRole('button',{name:'AI assist'}).click()
+    for (const name of ['Concise','Supportive','Next step']) {
+      await page.getByRole('button',{name,exact:true}).click()
+      expect(await positions(editor.slice(0,2))).toEqual(initialDraft.slice(0,2))
+    }
+    await page.keyboard.press('Escape')
+    expect(await positions(editor)).toEqual(initialDraft)
+    await closeMessage(page)
     for (const row of await page.locator('ol[aria-label=Students] button').all()) {
       await row.click()
-      expect(await positions()).toEqual(initial)
+      expect(await positions(main)).toEqual(initial)
+      await compose(page)
+      expect(await positions(editor)).toEqual(initialDraft)
       await page.getByRole('tab',{name:'TA',exact:true}).click()
-      expect(await positions()).toEqual(initial)
+      expect(await positions(editor)).toEqual(initialDraft)
+      await closeMessage(page)
     }
+    await compose(page)
     const draft = page.getByLabel('Follow-up draft')
     await draft.fill('Consider a private check-in.\n'.repeat(30))
-    expect(await positions()).toEqual(initial)
+    expect(await positions(editor)).toEqual(initialDraft)
     await page.getByRole('button',{name:'Reset draft'}).click()
-    expect(await positions()).toEqual(initial)
-    await page.getByRole('button',{name:'Review & next'}).click()
-    expect(await positions()).toEqual(initial)
+    expect(await positions(editor)).toEqual(initialDraft)
     await expect(page.getByRole('button',{name:'Copy draft'})).toBeInViewport({ratio:1})
+    await closeMessage(page)
+    await page.getByRole('button',{name:'Review & next'}).click()
+    expect(await positions(main)).toEqual(initial)
+    await page.getByRole('button',{name:'Undo'}).click()
+    expect(await positions(main)).toEqual(initial)
     await expect(page.getByRole('button',{name:'Create TA brief'})).toBeInViewport({ratio:1})
   })
 }
@@ -678,7 +789,9 @@ for (const [width, height] of [[906,828], [1280,720]]) {
 test('coursework details disclose full titles and restore the active draft', async ({page}) => {
   const details = page.getByRole('button',{name:'Coursework details'})
   const field = page.getByLabel('Follow-up draft')
+  await compose(page)
   await field.fill('Personal note to Nour')
+  await closeMessage(page)
   await details.click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Visualize a dataset')
@@ -686,5 +799,22 @@ test('coursework details disclose full titles and restore the active draft', asy
   await expect(dialog).toContainText('Tuesdays 14:00')
   await page.keyboard.press('Escape')
   await expect(details).toBeFocused()
+  await compose(page)
   await expect(field).toHaveValue('Personal note to Nour')
+})
+
+test('long records scroll inside the sheet without moving the surrounding page', async ({page}) => {
+  for (const [width, height] of [[906,828],[1280,720],[1440,900]]) {
+    await page.setViewportSize({width,height})
+    await page.getByRole('button',{name:/Roster/}).click()
+    for (const name of ['Aleksandra', 'Olena Kovalenko', 'Amara Nwosu','Nour El-Sayed']) {
+      await page.getByRole('button',{name:new RegExp(name)}).click()
+      const record = page.getByRole('region',{name:'Student record'})
+      await record.evaluate(el => { el.scrollTop = el.scrollHeight })
+      expect(await record.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+      expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight])).toEqual([0,0])
+      await expect(page.getByRole('banner')).toBeInViewport({ratio:1})
+      await expect(page.locator('ol button[aria-pressed=true]')).toBeInViewport({ratio:0.99})
+    }
+  }
 })
